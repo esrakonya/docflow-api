@@ -100,9 +100,8 @@ This starts:
 | Kafka | 9092 |
 | Redis | 6379 |
 | MinIO (API) | 9000 |
-| MinIO (Console) | 9001 (`minioadmin` / `minioadminpassword`) |
 
-> Note: the MinIO service pulls `bitnamilegacy/minio, not `minio/minio`. MinIO stopped publishing free images to Docker Hub and quay.io in September 2026, this is the last publicly pullable mirror.
+> Note: the MinIO service pulls `bitnamilegacy/minio`, not `minio/minio`. MinIO stopped publishing free images to Docker Hub and quay.io in September 2026, this is the last publicly pullable mirror. The Bitnami image has no web console. To list buckets, run `docker exec docflow-minio mc ls local`.
 
 ### 2. Configure environment variables
 
