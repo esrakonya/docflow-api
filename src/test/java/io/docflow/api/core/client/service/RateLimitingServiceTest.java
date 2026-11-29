@@ -12,25 +12,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("unchecked")
 class RateLimitingServiceTest {
 
     @Mock
     private StringRedisTemplate redisTemplate;
-
-    @Mock
-    private ValueOperations<String, String> valueOperations;
 
     private RateLimitingService service;
     private ApiClientDto client;
@@ -50,30 +46,26 @@ class RateLimitingServiceTest {
 
     @Test
     void underLimit_doesNotThrow() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString())).thenReturn(3L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(3L);
 
         assertThatCode(() -> service.checkRateLimit(client))
                 .doesNotThrowAnyException();
 
-        verify(redisTemplate, never()).expire(anyString(), any());
     }
 
     @Test
-    void firstRequestInWindow_setsExpiry() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString())).thenReturn(1L);
+    void checkRateLimit_sendsKeyAndTtlToScript() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(1L);
 
         service.checkRateLimit(client);
 
         verify(redisTemplate)
-                .expire(eq("ratelimit:" + client.getId()), any());
+                .execute(any(RedisScript.class), eq(List.of("ratelimit:" + client.getId())), eq("60"));
     }
 
     @Test
     void overLimit_throwsRateLimitExceeded_notUnavailable() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString())).thenReturn(6L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(6L);
 
         assertThatThrownBy(() -> service.checkRateLimit(client))
                 .isInstanceOf(RateLimitExceededException.class);
@@ -81,8 +73,7 @@ class RateLimitingServiceTest {
 
     @Test
     void redisConnectionFailure_throwsRateLimitUnavailable() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString()))
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
                 .thenThrow(new RedisConnectionFailureException("connection refused"));
 
         assertThatThrownBy(() -> service.checkRateLimit(client))
@@ -91,10 +82,8 @@ class RateLimitingServiceTest {
     }
 
     @Test
-    void redisTimeoutOnExpire_throwsRateLimitUnavailable() {
-        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.increment(anyString())).thenReturn(1L);
-        when(redisTemplate.expire(anyString(), any()))
+    void redisTimeout_throwsRateLimitUnavailable() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
                 .thenThrow(new QueryTimeoutException("timed out"));
 
         assertThatThrownBy(() -> service.checkRateLimit(client))

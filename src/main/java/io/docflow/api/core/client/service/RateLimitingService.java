@@ -7,9 +7,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -18,16 +19,20 @@ public class RateLimitingService {
 
     private final StringRedisTemplate redisTemplate;
 
+    private static final RedisScript<Long> RATE_LIMIT_SCRIPT = RedisScript.of("""
+            local count = redis.call('INCR', KEYS[1])
+            if redis.call('TTL', KEYS[1]) == -1 then
+                redis.call('EXPIRE', KEYS[1], ARGV[1])
+            end
+            return count
+            """, Long.class);
+
     public void checkRateLimit(ApiClientDto clientDto) {
         String key = "ratelimit:" + clientDto.getId();
         Long currentCount;
 
         try {
-            currentCount = redisTemplate.opsForValue().increment(key);
-
-            if (currentCount != null && currentCount == 1) {
-                redisTemplate.expire(key, Duration.ofMinutes(1));
-            }
+            currentCount = redisTemplate.execute(RATE_LIMIT_SCRIPT, List.of(key),"60");
         } catch (DataAccessException e) {
             log.error("Redis unavailable while checking rate limit for client: {}", clientDto.getId(), e);
             throw new RateLimitUnavailableException("Rate limiting is temporarily unavailable. Please retry shortly.", e);
