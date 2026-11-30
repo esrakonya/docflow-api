@@ -129,7 +129,9 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/dashboard/login
 
 You should see `200`. To follow the logs: `docker compose logs -f app`.
 
-Swagger UI: `http://localhost:8080/swagger-ui.html`
+Health check (public, for Docker/load balancers): `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+
+Swagger UI (`/swagger-ui/index.html`) and other actuator endpoints are restricted to admins.
 
 ### Running without Docker (for development)
 
