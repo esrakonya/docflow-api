@@ -1,0 +1,12 @@
+# Secrets: each user provides their own at runtime (env_file in docker-compose.yml)
+.env
+cookies.txt
+
+# Local data and build output (the image builds its own target/ from source)
+uploads/
+target/
+
+# Not needed to build the image
+.git/
+.idea/
+HELP.md

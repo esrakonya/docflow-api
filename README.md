@@ -80,22 +80,36 @@ Separately from the document pipeline, three independent Spring Security filter 
 - An **Anthropic** and/or **Google Gemini** API key
 - A **Stripe** account (test mode is fine) if you want to exercise the billing flow - the app will still start without one, but checkout/portal calls will fail
 
-> ⚠️ `docker-compose.yml` only includes infrastructure services (Postgres, Kafka, Redis, MinIO). The application itself (`docflow-api`) is not currently part of the compose file — it needs to be run separately (via `./mvnw spring-boot:run` or your IDE), as described below.
-
 ## Quick Start
 
-### 1. Start the infrastructure
+### 1. Clone
 
 ```bash
 git clone https://github.com/esrakonya/docflow-api.git
 cd docflow-api
-docker-compose up -d
 ```
 
-This starts:
+### 2. Configure
+
+```bash
+cp .env.example .env
+```
+
+Open `.env` and set at least one AI key (`ANTHROPIC_API_KEY` or `GEMINI_API_KEY`). You don't need both - `AI_PROVIDER` selects which one is used; see [Environment Variables](#environment-variables).
+
+> This step must come before step 3: `docker-compose.yml` reads `.env` via `env_file`, and `docker compose up` refuses to start if the file is missing.
+
+### 3. Start everything
+
+```bash
+docker compose up -d --build
+```
+
+The first build downloads all Maven dependencies and can take a few minutes. The app waits for Postgres to be healthy before it starts.
 
 | Service | Port |
 |---|---|
+| DocFlow API | 8080 |
 | PostgreSQL | 5432 |
 | Kafka | 9092 |
 | Redis | 6379 |
@@ -103,32 +117,28 @@ This starts:
 
 > Note: the MinIO service pulls `bitnamilegacy/minio`, not `minio/minio`. MinIO stopped publishing free images to Docker Hub and quay.io in September 2026, this is the last publicly pullable mirror. The Bitnami image has no web console. To list buckets, run `docker exec docflow-minio mc ls local`.
 
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env` and fill in the values (at minimum, an AI provider key), or export the ones you need directly:
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-export GEMINI_API_KEY=...
-```
-
-(You don't need to provide both — whichever is selected in `AI_PROVIDER` is the one that's used; see [Environment Variables](#environment-variables).)
-
-### 3. Run the application
-
-```bash
-./mvnw spring-boot:run
-```
-
-The application starts on `http://localhost:8080` by default. On first startup it seeds an admin user from the configured `ADMIN_USERNAME` and `ADMIN_PASSWORD` values (see [Admin Panel](#admin-panel)). If `STORAGE_TYPE=minio`, it also creates the MinIO bucket if it doesn't already exist.
+On first startup the app seeds an admin user from `ADMIN_USERNAME` and `ADMIN_PASSWORD` (see [Admin Panel](#admin-panel)) and creates the MinIO bucket if it doesn't exist.
 
 ### 4. Verify
 
+Give the app a few seconds to start, then:
+
 ```bash
-curl http://localhost:8080/actuator/health
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/dashboard/login
 ```
 
+You should see `200`. To follow the logs: `docker compose logs -f app`.
+
 Swagger UI: `http://localhost:8080/swagger-ui.html`
+
+### Running without Docker (for development)
+
+Start only the infrastructure, then run the app from your machine (it reads the same `.env` file):
+
+```bash
+docker compose up -d postgres kafka redis minio
+./mvnw spring-boot:run
+```
 
 ## Environment Variables
 
