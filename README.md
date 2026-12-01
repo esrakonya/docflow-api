@@ -385,5 +385,13 @@ This project is under active development. Currently known gaps:
 - `/admin/dashboard` has no browser-friendly login; it only accepts a bearer token, which makes it awkward to actually browse (see [Admin Panel](#admin-panel)).
 - Uploaded files are not scanned for viruses/malware.
 
-Contributions and feedback are welcome.
- 
+Feedback is welcome.
+
+
+## License
+
+DocFlow API is proprietary software. The source code is publicly visible for portfolio and evaluation purposes only; using, copying, or distributing it requires a license from the author. See [LICENSE](LICENSE).
+
+Third-party libraries bundled with the application are used under their own licenses (Apache-2.0, MIT, EPL-2.0, and others). For the full list, see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+PostgreSQL, Kafka, Redis, MinIO, and Zipkin are not part of this software. They run as separate containers pulled from their public images, and each is subject to its own license.
