@@ -107,13 +107,16 @@ docker compose up -d --build
 
 The first build downloads all Maven dependencies and can take a few minutes. The app waits for Postgres to be healthy before it starts.
 
-| Service | Port |
-|---|---|
+| Service     | Port |
+|-------------|------|
 | DocFlow API | 8080 |
-| PostgreSQL | 5432 |
-| Kafka | 9092 |
-| Redis | 6379 |
+| PostgreSQL  | 5432 |
+| Kafka       | 9092 |
+| Redis       | 6379 |
 | MinIO (API) | 9000 |
+| Zipkin      | 9411 |
+
+Open `http://localhost:9411` to see request traces in Zipkin.
 
 > Note: the MinIO service pulls `bitnamilegacy/minio`, not `minio/minio`. MinIO stopped publishing free images to Docker Hub and quay.io in September 2026, this is the last publicly pullable mirror. The Bitnami image has no web console. To list buckets, run `docker exec docflow-minio mc ls local`.
 
@@ -138,7 +141,7 @@ Swagger UI (`/swagger-ui/index.html`) and other actuator endpoints are restricte
 Start only the infrastructure, then run the app from your machine (it reads the same `.env` file):
 
 ```bash
-docker compose up -d postgres kafka redis minio
+docker compose up -d postgres kafka redis minio zipkin
 ./mvnw spring-boot:run
 ```
 

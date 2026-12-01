@@ -50,6 +50,12 @@ services:
     volumes:
       - minio_bitnami_data:/bitnami/minio/data
 
+  zipkin:
+    image: openzipkin/zipkin
+    container_name: docflow-zipkin
+    ports:
+      - "9411:9411"
+
   app:
     build: .
     container_name: docflow-app
@@ -61,6 +67,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       MINIO_ENDPOINT: http://minio:9000
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,6 +76,8 @@ services:
       redis:
         condition: service_started
       minio:
+        condition: service_started
+      zipkin:
         condition: service_started
 
 volumes:
