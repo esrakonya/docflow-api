@@ -22,6 +22,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -128,6 +130,19 @@ public class DocumentService {
 
         String safeFilename = FileSanitizer.sanitize(file.getOriginalFilename());
         String storagePath = storageService.store(file);
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) {
+                    try {
+                        storageService.delete(storagePath);
+                    } catch (Exception e) {
+                        log.warn("Could not delete orphan file {} after rollback", storagePath, e);
+                    }
+                }
+            }
+        });
 
         Document doc = Document.builder()
                 .originalFilename(safeFilename)

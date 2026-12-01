@@ -82,6 +82,7 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
         assertEquals(initialDocumentCount + 3, documentRepository.count());
         assertEquals(initialOutboxCount + 3, outboxRepository.count());
         verify(storageService, times(3)).store(any());
+        verify(storageService, never()).delete(any());
     }
 
     @Test
@@ -159,6 +160,28 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
         assertEquals(initialDocumentCount, documentRepository.count());
         assertEquals(initialOutboxCount, outboxRepository.count());
         verify(storageService, times(2)).store(any());
+    }
+
+    // Postgres rollback yapınca MinIO'ya önceden yazılmış dosyalar orada kalıyor (sahipsiz dosya).
+    // Bu test, rollback sonrası o dosyaların silindiğini doğrular.
+    @Test
+    void batchStorageFailureDeletesFilesAlreadyStored() throws Exception {
+        UploadClient client = createClient(5);
+
+        String firstKey = "first-" + UUID.randomUUID() + ".pdf";
+
+        when(storageService.store(any()))
+                .thenReturn(firstKey)
+                .thenThrow(new StorageException("storage unavailable"));
+
+
+        mockMvc.perform(multipart("/api/v1/documents/upload/batch")
+                .file(validPdf("files", "one.pdf"))
+                .file(validPdf("files", "two.pdf"))
+                .header("X-API-KEY", client.apiKey()))
+                .andExpect(status().isInternalServerError());
+
+        verify(storageService).delete(firstKey);
     }
 
     private UploadClient createClient(int quota) {
