@@ -82,6 +82,7 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
         assertEquals(initialDocumentCount + 3, documentRepository.count());
         assertEquals(initialOutboxCount + 3, outboxRepository.count());
         verify(storageService, times(3)).store(any());
+        verify(storageService, never()).delete(any());
     }
 
     @Test
