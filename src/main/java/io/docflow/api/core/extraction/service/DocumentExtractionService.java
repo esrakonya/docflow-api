@@ -53,13 +53,24 @@ public class DocumentExtractionService {
                     .user(spec -> spec.text(promptTemplate.render()).media(media))
                     .call()
                     .content();
+            String cleanResponse = stripCodeFence(rawResponse);
 
-            ExtractedInvoiceData dto = outputConverter.convert(rawResponse);
-            extractionPersistenceService.save(documentId, dto, rawResponse);
+
+            ExtractedInvoiceData dto = outputConverter.convert(cleanResponse);
+            extractionPersistenceService.save(documentId, dto, cleanResponse);
             return dto;
         } catch (IOException e) {
             throw new StorageException("Could not read prompt template file!", e);
         }
     }
-}
 
+    private static String stripCodeFence(String response) {
+        String trimmed = response.strip();
+        if (!trimmed.startsWith("```")) {
+            return trimmed;
+        }
+        int firstNewline = trimmed.indexOf('\n');
+        int closingFence = trimmed.lastIndexOf("```");
+        return trimmed.substring(firstNewline + 1, closingFence).strip();
+    }
+}
