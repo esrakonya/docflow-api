@@ -21,8 +21,8 @@
                     <p><strong>Vendor:</strong> <span th:text="${data.vendorName}"></span></p>
                     <p><strong>Invoice No:</strong> <span th:text="${data.invoiceNumber}"></span></p>
                     <p><strong>Date:</strong> <span th:text="${data.invoiceDate}"></span></p>
-                    <p><strong>Due Date:</strong><span th:text="${data.dueDate}"></span></p>
-                    <p><strong>Tax:</strong><span th:text="${data.taxAmount != null ? data.taxAmount + ' ' + data.currency : '0.00 ' + data.currency}"></span></p>
+                    <p><strong>Due Date:</strong> <span th:text="${data.dueDate}"></span></p>
+                    <p><strong>Tax:</strong> <span th:text="${data.taxAmount != null ? data.taxAmount + ' ' + data.currency : '0.00 ' + data.currency}"></span></p>
                     <div class="alert alert-info mt-2">
                         Confidence: <strong th:text="${data.overallConfidence != null ? #numbers.formatPercent(data.overallConfidence, 1, 1) : '0%'}"></strong>
                     </div>
