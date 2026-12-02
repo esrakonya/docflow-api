@@ -70,7 +70,7 @@ public class ExtractionValidatorTest {
                 new BigDecimal("150.00"),
                 BigDecimal.ZERO,
                 List.of(new ExtractedInvoiceData.LineItem(
-                        "Süt",
+                        "Milk",
                         BigDecimal.ONE,
                         new BigDecimal("50.00"),
                         new BigDecimal("50.00")

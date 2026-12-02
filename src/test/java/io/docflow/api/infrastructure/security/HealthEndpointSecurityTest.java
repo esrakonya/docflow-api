@@ -6,9 +6,8 @@ import org.junit.jupiter.api.Test;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Docker, Kubernetes, yük dengeleyici gibi sistemler uygulamaya "ayakta mısın?" diye
-// /actuator/health üzerinden sorar. Bu sistemlerin elinde admin şifresi yoktur,
-// o yüzden health'in kimlik istemeden cevap vermesi gerekir.
+// Docker, Kubernetes and load balancers ask the app "are you up?" via /actuator/health.
+// They have no admin credentials, so health must answer without authentication.
 class HealthEndpointSecurityTest extends BaseIntegrationTest {
 
     @Test
