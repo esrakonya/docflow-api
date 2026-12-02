@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <title>DocFlow AI | Admin Dashboard</title>
@@ -20,47 +20,47 @@
 <div class="container">
     <div class="card show-sm">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Yüklenen Son Belgeler</h5>
+            <h5 class="mb-0">Recent Uploads</h5>
         </div>
         <div class="card-body">
             <table class="table table-hover">
                 <thead class="table-light">
                 <tr>
-                    <th>Dosya Adı</th>
-                    <th>Müşteri</th>
-                    <th>Yükleme Tarihi</th>
-                    <th>Statü</th>
-                    <th>İşlem</th>
+                    <th>File Name</th>
+                    <th>Client</th>
+                    <th>Uploaded At</th>
+                    <th>Status</th>
+                    <th>Action</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="doc : ${documents}">
-                    <td th:text="${doc.originalFilename}">fatura.png</td>
-                    <td th:text="${doc.client != null ? doc.client.companyName : 'Bireysel'}">Müşteri</td>
-                    <td th:text="${#temporals.format(doc.uploadedAt, 'dd-MM-yyyy HH:mm')}">Tarih</td>
+                    <td th:text="${doc.originalFilename}">invoice.png</td>
+                    <td th:text="${doc.client != null ? doc.client.companyName : 'Individual'}">Client</td>
+                    <td th:text="${#temporals.format(doc.uploadedAt, 'dd-MM-yyyy HH:mm')}">Date</td>
                     <td>
                         <span th:text="${doc.status}"
-                              th:class="${'status-' + doc.status.toString().toLowerCase()}">STATU</span>
+                              th:class="${'status-' + doc.status.toString().toLowerCase()}">STATUS</span>
                     </td>
                     <td>
-                        <a th:href="@{'/admin/dashboard/document/' + ${doc.id}}" class="btn btn-sm btn-outline-primary">Detay</a>
+                        <a th:href="@{'/admin/dashboard/document/' + ${doc.id}}" class="btn btn-sm btn-outline-primary">Details</a>
                     </td>
                 </tr>
                 </tbody>
             </table>
             <div class="d-flex justify-content-between align-items-center mt-3">
                 <div class="text-muted small">
-                    Toplam <span th:text="${totalItems}">0</span> belgeden
-                    sayfa <span th:text="${currentPage + 1}">1</span> / <span th:text="${totalPages}">1</span>
+                    Page <span th:text="${currentPage + 1}">1</span> of <span th:text="${totalPages}">1</span>
+                    (<span th:text="${totalItems}">0</span> documents)
                 </div>
                 <nav th:if="${totalPages > 0}">
                     <ul class="pagination mb-0">
                         <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                            <a class="page-link" th:href="@{/admin/dashboard(page=${currentPage - 1})}">Önceki</a>
+                            <a class="page-link" th:href="@{/admin/dashboard(page=${currentPage - 1})}">Previous</a>
                         </li>
 
                         <li class="page-item" th:classappend="${currentPage + 1 == totalPages} ? 'disabled'">
-                            <a class="page-link" th:href="@{/admin/dashboard(page=${currentPage + 1})}">Sonraki</a>
+                            <a class="page-link" th:href="@{/admin/dashboard(page=${currentPage + 1})}">Next</a>
                         </li>
                     </ul>
                 </nav>

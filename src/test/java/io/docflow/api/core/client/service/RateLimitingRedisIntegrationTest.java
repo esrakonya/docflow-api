@@ -16,13 +16,13 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// RateLimitingServiceTest Redis'i taklit ediyor (mock). Bu test ise GERÇEK bir Redis'e karşı çalışıyor,
-// çünkü "zamanlayıcı var mı yok mu" sorusunu ancak gerçek Redis doğru cevaplayabilir.
-// Spring'i hiç başlatmıyoruz: sadece Redis + RateLimitingService. Bu yüzden çok hızlı.
+// RateLimitingServiceTest mocks Redis. This test runs against a REAL Redis,
+// because only real Redis can tell whether a key has an expiry (TTL).
+// Spring is not started: just Redis + RateLimitingService, so it runs fast.
 @Testcontainers
 class RateLimitingRedisIntegrationTest {
 
-    // Test başlarken Docker'da gerçek bir Redis ayağa kalkar, test bitince kapanır.
+    // A real Redis starts in Docker before the tests and stops afterwards.
     @Container
     static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
             .withExposedPorts(6379);
@@ -30,7 +30,7 @@ class RateLimitingRedisIntegrationTest {
     static LettuceConnectionFactory connectionFactory;
     static StringRedisTemplate redisTemplate;
 
-    // Normalde Spring bu bağlantıyı bizim için kurar. Spring'i başlatmadığımız için elle kuruyoruz.
+    // Spring normally creates this connection; without Spring we build it by hand.
     @BeforeAll
     static void connect() {
         connectionFactory = new LettuceConnectionFactory(redis.getHost(), redis.getMappedPort(6379));
@@ -56,25 +56,15 @@ class RateLimitingRedisIntegrationTest {
                 .build();
         String key = "ratelimit:" + client.getId();
 
-        // TODO 1: "Görevli bayıldı" durumunu kur: bu key'e "3" değerini yaz, ama zamanlayıcı KOYMA.
-        //         İpucu: redisTemplate.opsForValue().set(...) iki parametre alır: key ve değer.
+        // A counter left behind without an expiry (e.g. a crash between INCR and EXPIRE).
         redisTemplate.opsForValue().set(key, "3");
 
-
-        // TODO 2: Müşteri yeni bir istek atıyor. RateLimitingService oluştur ve checkRateLimit'i çağır.
-        //         İpucu: new RateLimitingService(redisTemplate) — Spring yok, nesneyi kendimiz yaratıyoruz.
+        // The client sends another request.
         RateLimitingService rateLimitingService = new RateLimitingService(redisTemplate);
         rateLimitingService.checkRateLimit(client);
 
-
-        // TODO 3: Bu key'in kalan süresini (TTL, saniye olarak) Redis'ten oku.
-        //         İpucu: redisTemplate.getExpire(key) bir Long döner. -1 = "zamanlayıcı yok" demek.
+        // getExpire returns -1 when the key has no expiry; it must have one now.
         Long secondsUntilReset = redisTemplate.getExpire(key);
-
-
-        // TODO 4: Kalan sürenin pozitif olduğunu doğrula (yani artık bir zamanlayıcı var).
-        //         İpucu: assertThat(...).isPositive()
         assertThat(secondsUntilReset).isPositive();
-
     }
 }

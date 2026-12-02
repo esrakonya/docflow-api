@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 
 class DocumentExtractionTransactionTest extends BaseIntegrationTest {
 
-    // Yapay zekâ gerçekte bu formatta bir JSON döndürüyor. Testte gerçek AI'ya gitmeyip bunu kullanıyoruz.
+    // The AI returns JSON in this shape. The test uses it instead of calling a real model.
     private static final String FAKE_AI_RESPONSE = """
             {"vendorName":"Test Store","invoiceNumber":"INV-1","invoiceDate":"2026-11-01",
              "dueDate":"2026-11-30","currency":"TRY","totalAmount":100.00,"taxAmount":18.00,
@@ -30,24 +30,19 @@ class DocumentExtractionTransactionTest extends BaseIntegrationTest {
     @Autowired
     private DocumentExtractionService extractionService;
 
-    // RETURNS_DEEP_STUBS: ChatClient zincirleme çağrılıyor (prompt().user(...).call().content()).
-    // Bu ayar, zincirin her halkasını otomatik taklit eder; böylece sadece son halkayı (content) ayarlarız.
+    // RETURNS_DEEP_STUBS: ChatClient is called as a chain (prompt().user(...).call().content()).
+    // Every link of the chain is mocked automatically, so only the last one (content) needs stubbing.
     @MockitoBean(answers = Answers.RETURNS_DEEP_STUBS)
     private ChatClient chatClient;
 
     @Test
     @SuppressWarnings("unchecked")
     void statusShouldBeVisibleAsProcessingWhileWaitingForAi() {
-        // TODO 1: Bir ApiClient kaydet (webhookSecret gerekmez).
-        //         İpucu: WebhookWorkerIntegrationTest'te nasıl yaptığına bak.
         ApiClient apiClient = apiClientRepository.save(ApiClient.builder()
                 .companyName("Transaction Test Co")
                 .plan(getFreePlan())
                 .build());
 
-
-        // TODO 2: Bu client'a ait bir Document kaydet. status = PENDING olsun.
-        //         callbackUrl bu test için gerekli değil.
         Document document = documentRepository.save(Document.builder()
                 .originalFilename("invoice.pdf")
                 .storagePath("test/invoice.pdf")
@@ -55,19 +50,15 @@ class DocumentExtractionTransactionTest extends BaseIntegrationTest {
                 .client(apiClient)
                 .build());
 
-
-        // "Dışarıdan bakan kişi" ne gördü? Onu buraya not edeceğiz.
+        // What an observer outside the extraction transaction saw.
         AtomicReference<DocumentStatus> statusSeenFromOutside = new AtomicReference<>();
 
-        // Yapay zekâya soru sorulduğu AN (yani 30 saniyelik beklemenin tam ortası) bu blok çalışır.
+        // Runs at the moment the AI is called, i.e. in the middle of the slow model call.
         when(chatClient.prompt().user(any(Consumer.class)).call().content()).thenAnswer(invocation -> {
 
-            // CompletableFuture.supplyAsync = "bu işi BAŞKA bir thread'de yap".
-            // Başka thread = başka bir kişi = extractAndSave'in transaction'ının DIŞINDA biri.
-            // .get() = o kişi işini bitirene kadar bekle ve sonucu al.
+            // supplyAsync runs the read on another thread, i.e. outside extractAndSave's transaction.
+            // .get() waits for that read to finish.
             DocumentStatus seen = CompletableFuture.supplyAsync(() ->
-                    // TODO 3: Belgeyi veritabanından id'siyle bul ve status'unu döndür.
-                    //         İpucu: documentRepository.findById(...) bir Optional döner.
                     documentRepository.findById(document.getId()).orElseThrow().getStatus()
             ).get();
 
@@ -75,19 +66,13 @@ class DocumentExtractionTransactionTest extends BaseIntegrationTest {
             return FAKE_AI_RESPONSE;
         });
 
-        // TODO 4: extractionService.extractAndSave(...) metodunu çağır.
-        //         Dosya içeriği için "fake".getBytes(), mimeType için "application/pdf" kullanabilirsin.
         extractionService.extractAndSave(
                 document.getId(),
                 "fake".getBytes(),
                 "application/pdf"
-
         );
 
-
-        // TODO 5: statusSeenFromOutside içindeki değerin PROCESSING olduğunu doğrula.
-        //         İpucu: assertThat(...).isEqualTo(...)
+        // PROCESSING must already be committed before the slow AI call starts.
         assertThat(statusSeenFromOutside.get()).isEqualTo(DocumentStatus.PROCESSING);
-
     }
 }

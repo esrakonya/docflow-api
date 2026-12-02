@@ -162,8 +162,8 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
         verify(storageService, times(2)).store(any());
     }
 
-    // Postgres rollback yapınca MinIO'ya önceden yazılmış dosyalar orada kalıyor (sahipsiz dosya).
-    // Bu test, rollback sonrası o dosyaların silindiğini doğrular.
+    // A Postgres rollback does not undo files already written to storage (orphan files).
+    // This test verifies those files are deleted after the rollback.
     @Test
     void batchStorageFailureDeletesFilesAlreadyStored() throws Exception {
         UploadClient client = createClient(5);
