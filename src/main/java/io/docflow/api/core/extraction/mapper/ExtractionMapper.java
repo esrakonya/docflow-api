@@ -19,4 +19,9 @@ public interface ExtractionMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "extractedData", ignore = true)
     DocumentLineItem toEntity(ExtractedInvoiceData.LineItem dto);
+
+    @Mapping(target = "confidence", source = "overallConfidence")
+    ExtractedInvoiceData toDto(ExtractedData entity);
+
+    ExtractedInvoiceData.LineItem toDto(DocumentLineItem item);
 }

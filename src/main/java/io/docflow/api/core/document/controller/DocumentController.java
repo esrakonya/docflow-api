@@ -10,7 +10,9 @@ import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.document.mapper.DocumentMapper;
 import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.document.service.DocumentService;
+import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
 import io.docflow.api.core.extraction.service.DocumentExtractionService;
+import io.docflow.api.core.extraction.service.ExtractionResultService;
 import io.docflow.api.core.storage.service.StorageService;
 import io.docflow.api.infrastructure.exception.InvalidRequestException;
 import io.docflow.api.infrastructure.util.FileSanitizer;
@@ -37,6 +39,7 @@ import java.util.UUID;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final ExtractionResultService extractionResultService;
     private final RateLimitingService rateLimitingService;
     private final DocumentMapper documentMapper;
     private final FileValidator fileValidator;
@@ -90,10 +93,14 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<DocumentResponse> getDocumentDetail(@PathVariable UUID id) {
+    public ResponseEntity<DocumentDetailResponse> getDocumentDetail(@PathVariable UUID id) {
 
         return documentService.findByIdAndClient(id, getCurrentClient())
-                .map(documentMapper::toResponse)
+                .map(doc -> new DocumentDetailResponse(
+                        doc.getId(),
+                        doc.getStatus().name(),
+                        extractionResultService.findByDocumentId(doc.getId()).orElse(null)
+                ))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -103,5 +110,7 @@ public class DocumentController {
     }
 
     public record DocumentResponse(UUID id, String status) {}
+
+    public record DocumentDetailResponse(UUID id, String status, ExtractedInvoiceData result) { }
 }
 
