@@ -43,7 +43,7 @@ public class RedisClientCacheServiceTest {
     @Test
     @DisplayName("Cache hit: returns cached DTO without touching the database")
     void shouldReturnFromCacheWithoutHittingDb() {
-        String rawKey = "invox_live_test123";
+        String rawKey = "docflow_live_test123";
         String hash = HashUtils.sha256(rawKey);
         ApiClientDto cached = ApiClientDto.builder().id(UUID.randomUUID()).build();
 
@@ -59,7 +59,7 @@ public class RedisClientCacheServiceTest {
     @Test
     @DisplayName("Cache miss + valid active key: loads from DB, builds DTO, writes back to cache")
     void shouldLoadFromDbAndCacheOnMiss() {
-        String rawKey = "invox_live_test456";
+        String rawKey = "docflow_live_test456";
         String hash = HashUtils.sha256(rawKey);
 
         when(valueOperations.get("api_key" + hash)).thenReturn(null);
@@ -93,7 +93,7 @@ public class RedisClientCacheServiceTest {
     @Test
     @DisplayName("Expired key: rejected even though it exists and is marked active")
     void shouldRejectExpiredKey() {
-        String rawKey = "invox_live_expired";
+        String rawKey = "docflow_live_expired";
         String hash = HashUtils.sha256(rawKey);
 
         when(valueOperations.get("api_key" + hash)).thenReturn(null);
@@ -117,7 +117,7 @@ public class RedisClientCacheServiceTest {
     @Test
     @DisplayName("Unknown key: returns empty")
     void shouldReturnEmptyForUnknownKey() {
-        String rawKey = "invox_live_unknown";
+        String rawKey = "docflow_live_unknown";
         String hash = HashUtils.sha256(rawKey);
 
         when(valueOperations.get("api_key" + hash)).thenReturn(null);
