@@ -19,7 +19,7 @@
     <div class="error" th:if="${error}" th:text="${error}"></div>
     <form th:action="@{/dashboard/login}" method="post">
         <label for="apiKey">API Key</label>
-        <input type="text" id="apiKey" name="apiKey" placeholder="invox_live_..." autocomplete="off" required>
+        <input type="text" id="apiKey" name="apiKey" placeholder="docflow_live_..." autocomplete="off" required>
         <button type="submit">Sign in</button>
     </form>
 </div>
