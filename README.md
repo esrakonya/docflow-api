@@ -32,7 +32,7 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 -  **Stripe billing**: hosted Checkout for upgrades, the Stripe Customer Portal for self-service subscription management, and a webhook handler that keeps a client's plan in sync with their subscription state
 -  A session-authenticated, server-rendered (Thymeleaf) **client dashboard** - usage overview, API key management, and billing, all behind a login backed by the client's own API key
 -  A separate, JWT-protected **admin panel** for browsing all clients' documents and processing status
--  Swappable file storage between MinIO (S3-compatible) and local disk 
+-  Swappable file storage between MinIO (S3-compatible) and local disk
 
 
 ## Architecture
@@ -374,6 +374,23 @@ Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subse
 
 The dashboard at `/admin/dashboard` (lists all clients' documents and processing status, paginated) is server-rendered, but the chain protecting it only accepts a bearer token, not a cookie or a login form — there is currently no browser-friendly way to open it directly by navigating to the URL. In practice this means using a REST client (curl, Postman, a browser extension that can set request headers, etc.) rather than a plain address-bar visit. See [Known Limitations](#known-limitations).
 
+### Reviewing documents
+
+After extraction, a validator checks the result. If it finds a problem (a low confidence score, a total that doesn't match the line items plus tax, a missing vendor name), the document gets status `NEEDS_REVIEW` instead of `PROCESSED`, and the reasons are saved as `warnings`.
+
+1. Find the document on `/admin/dashboard` and open `/admin/dashboard/document/{documentId}` to see the extracted data and its warnings.
+2. Send the corrected values:
+
+```bash
+  curl -X PUT http://localhost:8080/api/v1/admin/documents/{documentId}/correction \
+    -H "Authorization: Bearer <admin-jwt>" \
+    -H "Content-Type: application/json" \
+    -d '{"vendorName": "Aydin Office Supplies", "invoiceNumber": "INV-2026-00481", "invoiceDate": "2026-06-10", "totalAmount": 11247.00, "taxAmount": 1874.50, "currency": "TRY"}'
+ ```
+
+`vendorName`, `invoiceNumber`, `invoiceDate` and `totalAmount` are required. The request replaces these six fields as a whole, so send `taxAmount` and `currency` too, or they are cleared. The response is `204 No Content`, or `404` if the document has no extracted data.
+
+3. The validator runs again on the corrected data and refreshes `warnings`. The document becomes `PROCESSED` even if a warning still applies, because a person has approved the data. If the document has a `callbackUrl`, a second webhook is sent with the corrected `result` (see [Webhooks](#webhooks)).
 
 ## Webhooks
 
@@ -389,8 +406,7 @@ Content-Type: application/json
 
 You should verify the `X-DocFlow-Signature` header using the `webhookSecret` you received at client registration. If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
 
-A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected   
-`result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
+A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected `result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
 
 Webhook URLs pointing to `localhost`, private IP ranges (`10.x`, `192.168.x`, etc.), or cloud metadata addresses (`169.254.169.254`) are rejected (SSRF protection).
 
@@ -417,6 +433,7 @@ This project is under active development. Currently known gaps:
 - The initial admin user is seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` with no forced password change on first login.
 - `/admin/dashboard` has no browser-friendly login; it only accepts a bearer token, which makes it awkward to actually browse (see [Admin Panel](#admin-panel)).
 - Uploaded files are not scanned for viruses/malware.
+- A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.
 
 Feedback is welcome.
 
