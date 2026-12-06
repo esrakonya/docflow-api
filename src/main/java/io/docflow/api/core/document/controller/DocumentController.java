@@ -1,36 +1,24 @@
 package io.docflow.api.core.document.controller;
 
 import io.docflow.api.core.client.dto.ApiClientDto;
-import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.service.RateLimitingService;
 import io.docflow.api.core.document.dto.DocumentUploadResult;
-import io.docflow.api.core.document.dto.DocumentUploadedEvent;
 import io.docflow.api.core.document.entity.Document;
-import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.document.mapper.DocumentMapper;
-import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.document.service.DocumentService;
 import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
-import io.docflow.api.core.extraction.service.DocumentExtractionService;
 import io.docflow.api.core.extraction.service.ExtractionResultService;
-import io.docflow.api.core.storage.service.StorageService;
-import io.docflow.api.infrastructure.exception.InvalidRequestException;
-import io.docflow.api.infrastructure.util.FileSanitizer;
 import io.docflow.api.infrastructure.util.FileValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -99,7 +87,8 @@ public class DocumentController {
                 .map(doc -> new DocumentDetailResponse(
                         doc.getId(),
                         doc.getStatus().name(),
-                        extractionResultService.findByDocumentId(doc.getId()).orElse(null)
+                        extractionResultService.findByDocumentId(doc.getId()).orElse(null),
+                        extractionResultService.findWarningsByDocumentId(doc.getId())
                 ))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -111,6 +100,6 @@ public class DocumentController {
 
     public record DocumentResponse(UUID id, String status) {}
 
-    public record DocumentDetailResponse(UUID id, String status, ExtractedInvoiceData result) { }
+    public record DocumentDetailResponse(UUID id, String status, ExtractedInvoiceData result, List<String> warnings) { }
 }
 

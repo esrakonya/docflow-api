@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -84,7 +85,37 @@ class DocumentDetailResultIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("PENDING")))
                 .andExpect(jsonPath("$", hasKey("result")))
-                .andExpect(jsonPath("$.result").value(nullValue()));
+                .andExpect(jsonPath("$.result").value(nullValue()))
+                .andExpect(jsonPath("$.warnings", hasSize(0)));
+    }
+
+    @Test
+    void needsReviewDocument_returnsValidationWarnings() throws Exception {
+        String apiKey = "detail-test-" + UUID.randomUUID();
+        ApiClient client = createClient(apiKey);
+        Document document = saveDocument(client, DocumentStatus.NEEDS_REVIEW);
+
+        ExtractedData data = ExtractedData.builder()
+                .document(document)
+                .vendorName("Aydin Office Supplies")
+                .invoiceNumber("INV-2026-00481")
+                .invoiceDate(LocalDate.of(2026, 6, 10))
+                .dueDate(LocalDate.of(2026, 7, 10))
+                .currency("TRY")
+                .totalAmount(new BigDecimal("11247.00"))
+                .taxAmount(new BigDecimal("1874.50"))
+                .overallConfidence(new BigDecimal("0.40"))
+                .validationWarnings(new ArrayList<>(List.of("Low confidence score: 0.40")))
+                .build();
+
+        extractedDataRepository.save(data);
+
+        mockMvc.perform(get("/api/v1/documents/" + document.getId())
+                .header("X-API-KEY", apiKey))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("NEEDS_REVIEW")))
+                .andExpect(jsonPath("$.warnings", hasSize(1)))
+                .andExpect(jsonPath("$.warnings[0]", is("Low confidence score: 0.40")));
     }
 
     private ApiClient createClient(String apiKey) {

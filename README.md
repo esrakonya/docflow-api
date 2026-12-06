@@ -301,19 +301,24 @@ Response:
     "invoiceNumber": "INV-2026-00481",
     "invoiceDate": "2026-06-10",
     "dueDate": "2026-07-10",
-    "currency": " TRY",
+    "currency": "TRY",
     "totalAmount": 11247.00,
     "taxAmount": 1874.50,
     "lineItems": [
       { "description": "A4 Fotokopi Kağıdı (5'li Paket)", "quantity": 10, "unitPrice": 145.00, "lineTotal": 1450.00 }
     ],
     "confidence": 0.95
-  }
+  },
+  "warnings": []
 }
 ```
 
 `result` has the same shape as the webhook payload. It is `null` until processing finishes, so poll until `status` is `PROCESSED` (or `NEEDS_REVIEW`), then read `result`. If
 processing fails, `status` becomes `FAILED` and `result` stays `null`.
+
+`warnings` lists the checks the extracted data failed, for example a low confidence score or a total that doesn't match the line items plus tax. A document with warnings stays in
+status `NEEDS_REVIEW` until an admin corrects it. After a correction the status is `PROCESSED`, and any warnings that still apply stay in the list. The list is empty when
+there is nothing to report, and it is never `null`.
 
 
 > Note: This endpoint only returns documents belonging to the requesting client; providing another client's document ID returns a `404`.
