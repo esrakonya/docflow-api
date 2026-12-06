@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.docflow.api.core.common.entity.OutboxMessage;
 import io.docflow.api.core.common.repository.OutboxRepository;
 import io.docflow.api.core.document.dto.DocumentUploadedEvent;
+import io.docflow.api.core.document.dto.DocumentWebhookEvent;
+import io.docflow.api.core.document.entity.DocumentStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,7 +66,7 @@ public class OutboxRelayTest {
     void shouldNotBlockOtherMessagesWhenOneFails() throws Exception {
         OutboxMessage poisonMessage = OutboxMessage.builder()
                 .id(UUID.randomUUID())
-                .topic("topic-fail")
+                .topic("webhook-events")
                 .payload("{\"documentId\":\"broken\"}")
                 .processed(false)
                 .retryCount(0)
@@ -73,7 +75,7 @@ public class OutboxRelayTest {
 
         OutboxMessage healthyMessage = OutboxMessage.builder()
                 .id(UUID.randomUUID())
-                .topic("topic-ok")
+                .topic("document-uploaded")
                 .payload("{\"documentId\":\"fine\"}")
                 .processed(false)
                 .retryCount(0)
@@ -85,11 +87,12 @@ public class OutboxRelayTest {
 
         DocumentUploadedEvent mockEvent = new DocumentUploadedEvent(UUID.randomUUID(), "path", "type");
         when(objectMapper.readValue(anyString(), eq(DocumentUploadedEvent.class))).thenReturn(mockEvent);
+        when(objectMapper.readValue(anyString(), eq(DocumentWebhookEvent.class))).thenReturn(new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null));
 
         CompletableFuture<SendResult<String, Object>> successFuture = CompletableFuture.completedFuture(null);
         when(kafkaTemplate.send(anyString(), any())).thenAnswer(invocation -> {
             String topic = invocation.getArgument(0);
-            if ("topic-fail".equals(topic)) {
+            if ("webhook-events".equals(topic)) {
                 throw new RuntimeException("Kafka broker unreachable");
             }
             return successFuture;
@@ -97,8 +100,8 @@ public class OutboxRelayTest {
 
         outboxRelay.relayMessages();
 
-        verify(kafkaTemplate, times(1)).send(eq("topic-fail"), any());
-        verify(kafkaTemplate, times(1)).send(eq("topic-ok"), any());
+        verify(kafkaTemplate, times(1)).send(eq("webhook-events"), any());
+        verify(kafkaTemplate, times(1)).send(eq("document-uploaded"), any());
 
         assertEquals(1, poisonMessage.getRetryCount());
         assertFalse(poisonMessage.isFailed());
@@ -135,5 +138,30 @@ public class OutboxRelayTest {
         assertTrue(message.isFailed(), "Message should be moved to dead-letter state after MAX_RETRIES");
         assertFalse(message.isProcessed());
         verify(outboxRepository, times(1)).save(message);
+    }
+
+    @Test
+    @DisplayName("Webhook messages should be read as DocumentWebhookEvent and relayed")
+    void shouldRelayWebhookEvents() throws Exception {
+        UUID messageId = UUID.randomUUID();
+        OutboxMessage message = OutboxMessage.builder()
+                .id(messageId)
+                .topic("webhook-events")
+                .payload("{\"documentId\":\"...\"}")
+                .processed(false)
+                .build();
+
+        when(outboxRepository.findTop100PendingMessages()).thenReturn(List.of(message));
+
+        DocumentWebhookEvent webhookEvent = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null);
+        when(objectMapper.readValue(anyString(), eq(DocumentWebhookEvent.class))).thenReturn(webhookEvent);
+
+        CompletableFuture<SendResult<String, Object>> future = CompletableFuture.completedFuture(null);
+        when(kafkaTemplate.send(anyString(), any())).thenReturn(future);
+
+        outboxRelay.relayMessages();
+
+        verify(kafkaTemplate).send(eq("webhook-events"), eq(webhookEvent));
+        assertTrue(message.isProcessed());
     }
 }
