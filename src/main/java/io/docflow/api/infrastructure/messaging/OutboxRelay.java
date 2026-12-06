@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.docflow.api.core.common.entity.OutboxMessage;
 import io.docflow.api.core.common.repository.OutboxRepository;
 import io.docflow.api.core.document.dto.DocumentUploadedEvent;
+import io.docflow.api.core.document.dto.DocumentWebhookEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -25,6 +27,11 @@ public class OutboxRelay {
     private final ObjectMapper objectMapper;
 
     private static final int MAX_RETRIES = 5;
+
+    private static final Map<String, Class<?>> EVENT_TYPES = Map.of(
+            "document-uploaded", DocumentUploadedEvent.class,
+            "webhook-events", DocumentWebhookEvent.class
+    );
 
     @Scheduled(fixedDelay = 5000)
     @Transactional
@@ -39,7 +46,12 @@ public class OutboxRelay {
 
         for (OutboxMessage message : pendingMessages) {
             try {
-                DocumentUploadedEvent event = objectMapper.readValue(message.getPayload(), DocumentUploadedEvent.class);
+                Class<?> eventType = EVENT_TYPES.get(message.getTopic());
+                if (eventType == null) {
+                    throw new IllegalStateException("No event type registered for topic: " + message.getTopic());
+                }
+                Object event = objectMapper.readValue(message.getPayload(), eventType);
+
                 kafkaTemplate.send(message.getTopic(), event).get(5, TimeUnit.SECONDS);
 
                 message.setProcessed(true);
