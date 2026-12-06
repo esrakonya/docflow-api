@@ -12,6 +12,13 @@
         <a href="/admin/dashboard" class="btn btn-secondary">Back</a>
     </div>
 
+    <div class="alert alert-warning" th:if="${data != null and not #lists.isEmpty(data.validationWarnings)}">
+        <h5 class="alert-heading">Validation warnings</h5>
+        <ul class="mb-0">
+            <li th:each="warning: ${data.validationWarnings}" th:text="${warning}"></li>
+        </ul>
+    </div>
+
     <div class="row" th:if="${data != null}">
 
         <div class="col-md-4">
