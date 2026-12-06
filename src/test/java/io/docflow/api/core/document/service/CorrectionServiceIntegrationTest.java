@@ -39,7 +39,7 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
                 "Test Store", "INV-1", LocalDate.of(2026, 11, 1),
                 new BigDecimal("118.00"), new BigDecimal("18.00"), "TRY");
 
-        correctionService.correctData(data.getId(), correction);
+        correctionService.correctData(data.getDocument().getId(), correction);
 
 
         DocumentStatus status = documentRepository.findById(data.getDocument().getId()).orElseThrow().getStatus();
@@ -59,7 +59,7 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
                 new BigDecimal("110.00"), new BigDecimal("18.00"), "TRY");
 
 
-        correctionService.correctData(data.getId(), correction);
+        correctionService.correctData(data.getDocument().getId(), correction);
         DocumentStatus status = documentRepository.findById(data.getDocument().getId()).orElseThrow().getStatus();
         assertThat(status).isEqualTo(DocumentStatus.PROCESSED);
 

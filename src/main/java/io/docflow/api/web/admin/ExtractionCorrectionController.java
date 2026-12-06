@@ -13,23 +13,23 @@ import java.util.UUID;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/admin/extractions")
+@RequestMapping("/api/v1/admin/documents")
 @RequiredArgsConstructor
 public class ExtractionCorrectionController {
 
     private final CorrectionService correctionService;
 
-    @PutMapping("/{id}/correct")
+    @PutMapping("/{documentId}/correction")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> correctExtraction(
-            @PathVariable UUID id,
+            @PathVariable UUID documentId,
             @Valid @RequestBody ExtractionCorrectionRequest request
     ) {
-        log.info("Admin correction request received for Extraction ID: {}", id);
+        log.info("Admin correction request received for document: {}", documentId);
 
-        correctionService.correctData(id, request);
+        correctionService.correctData(documentId, request);
 
-        log.info("Extraction ID: {} successfully corrected by admin.", id);
+        log.info("Document {} successfully corrected by admin.", documentId);
 
         return ResponseEntity.noContent().build();
     }
