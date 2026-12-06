@@ -25,11 +25,11 @@ public class CorrectionService {
     private final DocumentService documentService;
 
     @Transactional
-    public void correctData(UUID dataId, ExtractionCorrectionRequest request) {
-        log.info("Applying manual correction for ExtractedData ID: {}", dataId);
+    public void correctData(UUID documentId, ExtractionCorrectionRequest request) {
+        log.info("Applying manual correction for document: {}", documentId);
 
-        ExtractedData data = repository.findById(dataId)
-                .orElseThrow(() -> new ResourceNotFoundException("ExtractedData", "id", dataId));
+        ExtractedData data = repository.findByDocumentId(documentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Document", "documentId", documentId));
 
         data.applyCorrection(request);
 
@@ -39,6 +39,6 @@ public class CorrectionService {
         repository.save(data);
         documentService.markAsProcessed(data.getDocument().getId(), OffsetDateTime.now());
 
-        log.info("Successfully updated ExtractedData ID: {}. Version is now: {}", dataId, data.getVersion());
+        log.info("Corrected extraction for document {}. Version is now: {}", documentId, data.getVersion());
     }
 }
