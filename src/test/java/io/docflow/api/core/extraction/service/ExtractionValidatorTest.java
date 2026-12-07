@@ -82,4 +82,63 @@ public class ExtractionValidatorTest {
         assertFalse(result.isValid());
         assertTrue(result.warnings().stream().anyMatch(w -> w.contains("Mathematical inconsistency!")));
     }
+
+    @Test
+    @DisplayName("Missing confidence should produce a warning, not an exception")
+    void missingConfidence_producesWarning() {
+        var data = new ExtractedInvoiceData(
+                "Market", "123", LocalDate.now(), LocalDate.now(), "USD",
+                new BigDecimal("50.00"), BigDecimal.ZERO,
+                List.of(new ExtractedInvoiceData.LineItem("Milk", BigDecimal.ONE,
+                        new BigDecimal("50.00"), new BigDecimal("50.00"))),
+                null
+        );
+
+        var result = validator.validate(data);
+
+        assertFalse(result.isValid());
+        assertTrue(result.warnings().contains("Confidence score not provided."));
+    }
+
+    @Test
+    @DisplayName("Missing line items should produce a warning , not an exception")
+    void missingLineItems_producesWarning() {
+
+        var data = new ExtractedInvoiceData(
+                "Market",
+                "123",
+                LocalDate.now(),
+                LocalDate.now(),
+                "USD",
+                new BigDecimal("50.00"),
+                BigDecimal.ZERO,
+                null,
+                new BigDecimal("0.99")
+        );
+
+        var result = validator.validate(data);
+
+        assertFalse(result.isValid());
+        assertTrue(result.warnings().contains("Line item totals could not be detected."));
+
+    }
+
+    @Test
+    @DisplayName("A line item without lineTotal should produce a warning, not exception")
+    void missingLineTotal_producesWarning() {
+
+        var data = new ExtractedInvoiceData(
+                "Market", "123", LocalDate.now(), LocalDate.now(), "USD",
+                new BigDecimal("50.00"), BigDecimal.ZERO,
+                List.of(new ExtractedInvoiceData.LineItem("Milk", BigDecimal.ONE,
+                        new BigDecimal("50.00"), null)),
+                new BigDecimal("0.99")
+        );
+
+        var result = validator.validate(data);
+
+        assertFalse(result.isValid());
+        assertTrue(result.warnings().contains("Line item totals could not be detected."));
+        assertFalse(result.warnings().stream().anyMatch(w -> w.contains("Mathematical inconsistency")));
+    }
 }

@@ -16,13 +16,16 @@ public class ExtractionValidator {
 
     public ValidationResult validate(ExtractedInvoiceData data) {
         List<String> warnings = new ArrayList<>();
-
-        if (data.confidence().compareTo(CONFIDENCE_THRESHOLD) < 0) {
+        if (data.confidence() == null) {
+            warnings.add("Confidence score not provided.");
+        } else if (data.confidence().compareTo(CONFIDENCE_THRESHOLD) < 0) {
             warnings.add("Low confidence score: " + data.confidence());
         }
 
         if (data.totalAmount() == null) {
             warnings.add("Total amount could not be detected.");
+        } else if( data.lineItems() == null || data.lineItems().stream().anyMatch(item -> item.lineTotal() == null)) {
+            warnings.add("Line item totals could not be detected.");
         } else {
             BigDecimal sumOfItems = data.lineItems().stream()
                     .map(ExtractedInvoiceData.LineItem::lineTotal)
