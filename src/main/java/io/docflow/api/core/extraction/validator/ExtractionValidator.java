@@ -18,13 +18,15 @@ public class ExtractionValidator {
         List<String> warnings = new ArrayList<>();
         if (data.confidence() == null) {
             warnings.add("Confidence score not provided.");
+
         } else if (data.confidence().compareTo(CONFIDENCE_THRESHOLD) < 0) {
             warnings.add("Low confidence score: " + data.confidence());
+
         }
 
         if (data.totalAmount() == null) {
             warnings.add("Total amount could not be detected.");
-        } else if(data.lineItems() == null || data.lineItems().stream().anyMatch(item -> item.lineTotal() == null)) {
+        } else if (data.lineItems() == null || data.lineItems().stream().anyMatch(item -> item.lineTotal() == null)) {
             warnings.add("Line item totals could not be detected.");
 
         } else {
