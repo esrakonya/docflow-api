@@ -101,9 +101,8 @@ public class ExtractionValidatorTest {
     }
 
     @Test
-    @DisplayName("Missing line items should produce a warning , not an exception")
+    @DisplayName("Missing line items should produce a warning, not an exception")
     void missingLineItems_producesWarning() {
-
         var data = new ExtractedInvoiceData(
                 "Market",
                 "123",
@@ -124,9 +123,8 @@ public class ExtractionValidatorTest {
     }
 
     @Test
-    @DisplayName("A line item without lineTotal should produce a warning, not exception")
+    @DisplayName("A line item without lineTotal should produce a warning, not an exception")
     void missingLineTotal_producesWarning() {
-
         var data = new ExtractedInvoiceData(
                 "Market", "123", LocalDate.now(), LocalDate.now(), "USD",
                 new BigDecimal("50.00"), BigDecimal.ZERO,

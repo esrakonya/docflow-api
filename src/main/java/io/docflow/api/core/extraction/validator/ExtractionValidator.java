@@ -24,8 +24,9 @@ public class ExtractionValidator {
 
         if (data.totalAmount() == null) {
             warnings.add("Total amount could not be detected.");
-        } else if( data.lineItems() == null || data.lineItems().stream().anyMatch(item -> item.lineTotal() == null)) {
+        } else if(data.lineItems() == null || data.lineItems().stream().anyMatch(item -> item.lineTotal() == null)) {
             warnings.add("Line item totals could not be detected.");
+
         } else {
             BigDecimal sumOfItems = data.lineItems().stream()
                     .map(ExtractedInvoiceData.LineItem::lineTotal)
