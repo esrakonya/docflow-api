@@ -31,7 +31,7 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 -  Per-minute rate limiting (Redis) and monthly usage quotas, both plan-driven (`FREE` / `PRO` / `ENTERPRISE`)
 -  **Stripe billing**: hosted Checkout for upgrades, the Stripe Customer Portal for self-service subscription management, and a webhook handler that keeps a client's plan in sync with their subscription state
 -  A session-authenticated, server-rendered (Thymeleaf) **client dashboard** - usage overview, API key management, and billing, all behind a login backed by the client's own API key
--  A separate, JWT-protected **admin panel** for browsing all clients' documents and processing status
+-  A separate **admin panel** with its own browser login, for browsing all clients' documents, their processing status and validation warnings
 -  Swappable file storage between MinIO (S3-compatible) and local disk
 
 
@@ -178,15 +178,16 @@ See `.env.example` for a ready-to-copy template with all of the above.
 
 ## Authentication
 
-There is no single login system - three independent Spring Security filter chains cover three different kinds of caller, and they don't share sessions, tokens, or trust:
+There is no single login system - four independent Spring Security filter chains cover four different kinds of caller, and they don't share sessions, tokens, or trust:
 
 | Chain | Covers | Mechanism | Who uses it |
 |---|---|---|---|
 | API key | `/api/v1/documents/**`, `/api/v1/me/**`, `/api/v1/billing/**` | `X-API-KEY` header, stateless | Machine clients integrating with the API |
 | Dashboard session | `/dashboard/**` | Session cookie, obtained by logging in with an API key | A human using the client dashboard in a browser |
-| Admin JWT | `/api/v1/admin/**`, `/admin/**`, Swagger UI, actuator endpoints | `Authorization: Bearer <jwt>`, stateless | Admin tooling / scripts |
+| Admin session | `/admin/**` | Session cookie, obtained by logging in at `/admin/login` with the admin username and password | A human using the admin panel in a browser |
+| Admin JWT | `/api/v1/admin/**`, Swagger UI, actuator endpoints | `Authorization: Bearer <jwt>`, stateless | Admin tooling / scripts |
 
-- A dashboard session is established by exchanging a valid API key for a cookie (see [Client Dashboard](#client-dashboard)) — it is not usable against `/api/v1/**` endpoints, and an API key is not usable against `/dashboard/**`. Likewise, the admin JWT chain has no browser-friendly login page; a JWT is obtained via `POST /api/v1/auth/login` and must be attached to every request as a bearer token (see [Admin Panel](#admin-panel) for what this means in practice).
+- A dashboard session is established by exchanging a valid API key for a cookie (see [Client Dashboard](#client-dashboard)) — it is not usable against `/api/v1/**` endpoints, and an API key is not usable against `/dashboard/**`. The admin side is split the same way: the session cookie from `/admin/login` only opens `/admin/**` pages, and a JWT from `POST /api/v1/auth/login` only works against `/api/v1/admin/**`, Swagger UI and actuator endpoints.
 
 ## API Usage
 
@@ -362,7 +363,9 @@ Billing is handled entirely through Stripe:
 
 ## Admin Panel
 
-Admin access (both the `/admin/**` HTML views and the `/api/v1/admin/**` REST endpoints) requires a JWT, obtained via:
+Open `http://localhost:8080/admin/dashboard` in a browser and log in with `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The dashboard lists all clients' documents and their processing status, paginated. Click a document to see its extracted data and validation warnings. Use **Log out** in the top bar to end the session.
+
+The admin REST endpoints (`/api/v1/admin/**`) are meant for scripts and use a JWT instead, obtained via:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login \
@@ -371,8 +374,6 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 ```
 
 Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subsequent requests.
-
-The dashboard at `/admin/dashboard` (lists all clients' documents and processing status, paginated) is server-rendered, but the chain protecting it only accepts a bearer token, not a cookie or a login form — there is currently no browser-friendly way to open it directly by navigating to the URL. In practice this means using a REST client (curl, Postman, a browser extension that can set request headers, etc.) rather than a plain address-bar visit. See [Known Limitations](#known-limitations).
 
 ### Reviewing documents
 
@@ -431,7 +432,6 @@ Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) tha
 This project is under active development. Currently known gaps:
 
 - The initial admin user is seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` with no forced password change on first login.
-- `/admin/dashboard` has no browser-friendly login; it only accepts a bearer token, which makes it awkward to actually browse (see [Admin Panel](#admin-panel)).
 - Uploaded files are not scanned for viruses/malware.
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.
 

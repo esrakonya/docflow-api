@@ -8,7 +8,6 @@ import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.extraction.entity.DocumentLineItem;
 import io.docflow.api.core.extraction.entity.ExtractedData;
 import io.docflow.api.core.extraction.repository.ExtractedDataRepository;
-import io.docflow.api.infrastructure.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,15 +22,13 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 // The admin detail page must show why a document needs review, not just that it does.
 class AdminDocumentDetailPageTest extends BaseIntegrationTest {
 
     @Autowired
     private ExtractedDataRepository extractedDataRepository;
-
-    @Autowired
-    private JwtService jwtService;
 
     @Value("${app.admin.username}")
     private String adminUsername;
@@ -41,15 +38,10 @@ class AdminDocumentDetailPageTest extends BaseIntegrationTest {
         Document document = saveDocumentNeedingReview();
 
         mockMvc.perform(get("/admin/dashboard/document/" + document.getId())
-                .header("Authorization", "Bearer " + adminToken()))
+                .with(user(adminUsername).roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Mathematical inconsistency")));
 
-    }
-
-    private String adminToken() {
-        // The same token /api/v1/auth/login issues for the admin seeded from application-test.yml.
-        return jwtService.generateToken(adminUsername);
     }
 
     private Document saveDocumentNeedingReview() {

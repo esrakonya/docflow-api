@@ -14,6 +14,9 @@
 <nav class="navbar navbar-dark bg-dark mb-4">
     <div class="container border-bottom">
         <span class="navbar-brand mb-0 h1">DocFlow AI Dashboard</span>
+        <form th:action="@{/admin/logout}" method="post" class="mb-0">
+            <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
+        </form>
     </div>
 </nav>
 
