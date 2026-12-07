@@ -62,12 +62,12 @@ public class DocumentProcessingWorker {
 
             logAttempt(event.documentId(), "SUCCESS", null, attempt);
 
-            String secret = doc.getClient().getWebhookSecret();
-
             if (doc.getCallbackUrl() != null && !doc.getCallbackUrl().isBlank()) {
+                // Read the status again: extraction has just changed it in the database.
+                DocumentStatus finalStatus = documentService.getById(doc.getId()).getStatus();
                 DocumentWebhookEvent webhookEvent = new DocumentWebhookEvent(
                         doc.getId(),
-                        doc.getStatus(),
+                        finalStatus,
                         result
                 );
                 kafkaTemplate.send("webhook-events", webhookEvent);
@@ -77,7 +77,7 @@ public class DocumentProcessingWorker {
             log.info("Process completed and webhook queued: {}", event.documentId());
 
         } catch (Exception e) {
-            log.error("Error processing document! ID: {} - Error: {}", event.documentId(), attempt);
+            log.error("Error processing document! ID: {} - Attempt: {} - Error: {}", event.documentId(), attempt, e.getMessage());
 
             logAttempt(event.documentId(), "FAILED", e.getMessage(), attempt);
 
