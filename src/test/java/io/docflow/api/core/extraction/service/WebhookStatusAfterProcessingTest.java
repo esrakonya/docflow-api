@@ -78,8 +78,6 @@ class WebhookStatusAfterProcessingTest extends BaseIntegrationTest {
                 .orElseThrow();
         DocumentStatus dbStatus = documentRepository.findById(document.getId()).orElseThrow().getStatus();
 
-        // TODO 3: event.status() PROCESSED olmalı
-        // TODO 4: (koruma) veritabanındaki belgenin durumu da PROCESSED olmalı
         assertThat(event.status()).isEqualTo(DocumentStatus.PROCESSED);
         assertThat(dbStatus).isEqualTo(DocumentStatus.PROCESSED);
     }
