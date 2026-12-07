@@ -134,7 +134,7 @@ You should see `200`. To follow the logs: `docker compose logs -f app`.
 
 Health check (public, for Docker/load balancers): `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 
-Swagger UI (`/swagger-ui/index.html`) and other actuator endpoints are restricted to admins.
+Swagger UI (`http://localhost:8080/swagger-ui/index.html`) opens after logging in as admin. Use **Authorize** to try requests: `ApiKeyAuth` for client endpoints, `BearerAuth` (a JWT from `POST /api/v1/auth/login`) for admin endpoints. Other actuator endpoints are restricted to admins.
 
 ### Running without Docker (for development)
 
@@ -184,10 +184,10 @@ There is no single login system - four independent Spring Security filter chains
 |---|---|---|---|
 | API key | `/api/v1/documents/**`, `/api/v1/me/**`, `/api/v1/billing/**` | `X-API-KEY` header, stateless | Machine clients integrating with the API |
 | Dashboard session | `/dashboard/**` | Session cookie, obtained by logging in with an API key | A human using the client dashboard in a browser |
-| Admin session | `/admin/**` | Session cookie, obtained by logging in at `/admin/login` with the admin username and password | A human using the admin panel in a browser |
-| Admin JWT | `/api/v1/admin/**`, Swagger UI, actuator endpoints | `Authorization: Bearer <jwt>`, stateless | Admin tooling / scripts |
+| Admin session | `/admin/**`, Swagger UI | Session cookie, obtained by logging in at `/admin/login` with the admin username and password | A human using the admin panel in a browser |
+| Admin JWT | `/api/v1/admin/**`, actuator endpoints | `Authorization: Bearer <jwt>`, stateless | Admin tooling / scripts |
 
-- A dashboard session is established by exchanging a valid API key for a cookie (see [Client Dashboard](#client-dashboard)) — it is not usable against `/api/v1/**` endpoints, and an API key is not usable against `/dashboard/**`. The admin side is split the same way: the session cookie from `/admin/login` only opens `/admin/**` pages, and a JWT from `POST /api/v1/auth/login` only works against `/api/v1/admin/**`, Swagger UI and actuator endpoints.
+- A dashboard session is established by exchanging a valid API key for a cookie (see [Client Dashboard](#client-dashboard)) — it is not usable against `/api/v1/**` endpoints, and an API key is not usable against `/dashboard/**`. The admin side is split the same way: the session cookie from `/admin/login` only opens `/admin/**` pages and Swagger UI, and a JWT from `POST /api/v1/auth/login` only works against `/api/v1/admin/**` and actuator endpoints.
 
 ## API Usage
 

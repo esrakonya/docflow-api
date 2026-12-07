@@ -2,6 +2,7 @@ package io.docflow.api.web.admin;
 
 import io.docflow.api.core.document.service.CorrectionService;
 import io.docflow.api.core.extraction.dto.ExtractionCorrectionRequest;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import java.util.UUID;
 
 @Slf4j
 @RestController
+@SecurityRequirement(name = "BearerAuth")
 @RequestMapping("/api/v1/admin/documents")
 @RequiredArgsConstructor
 public class ExtractionCorrectionController {
