@@ -1,6 +1,5 @@
 package io.docflow.api.infrastructure.security;
 
-import io.docflow.api.config.AppProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
@@ -66,7 +65,8 @@ public class SecurityConfig {
     @Order(3)
     public SecurityFilterChain adminPagesFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatchers(matcher -> matcher.requestMatchers("/admin/**"))
+                .securityMatchers(matcher -> matcher.requestMatchers(
+                        "/admin/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"))
                 .csrf(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
@@ -75,7 +75,7 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/admin/login")
-                        .defaultSuccessUrl("/admin/dashboard", true)
+                        .defaultSuccessUrl("/admin/dashboard")
                         .failureUrl("/admin/login?error")
                 )
                 .logout(logout -> logout
@@ -97,7 +97,6 @@ public class SecurityConfig {
                         .requestMatchers("/payment/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").hasRole("ADMIN")
                         .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
                         .requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole("ADMIN")
                         .anyRequest().authenticated()

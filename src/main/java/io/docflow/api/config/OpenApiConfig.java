@@ -23,6 +23,10 @@ public class OpenApiConfig {
                         .addSecuritySchemes("ApiKeyAuth", new SecurityScheme()
                         .name("X-API-KEY")
                         .type(SecurityScheme.Type.APIKEY)
-                        .in(SecurityScheme.In.HEADER)));
+                        .in(SecurityScheme.In.HEADER))
+                        .addSecuritySchemes("BearerAuth", new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")));
     }
 }

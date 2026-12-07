@@ -7,6 +7,7 @@ import io.docflow.api.core.client.dto.CreateApiKeyResponse;
 import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.core.client.service.ApiKeyService;
 import io.docflow.api.core.client.service.ClientService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
+@SecurityRequirement(name = "BearerAuth")
 @RequestMapping("/api/v1/admin/clients")
 @RequiredArgsConstructor
 public class ClientAdminController {
