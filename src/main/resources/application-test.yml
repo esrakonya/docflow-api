@@ -47,3 +47,5 @@ docflow:
       webhook-secret: "whsec_test_purpose_only"
       success-url: "http://test-server/payment/success"
       cancel-url: "http://test-server/payment/cancel"
+      price-pro: ""
+      price-enterprise: ""

@@ -14,6 +14,8 @@ public class StripeProperties {
     private String webhookSecret;
     private String successUrl;
     private String cancelUrl;
+    private String pricePro;
+    private String priceEnterprise;
 
     public boolean isConfigured() {
         return hasText(secretKey)
