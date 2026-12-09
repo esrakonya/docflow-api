@@ -43,6 +43,7 @@ public class BillingServiceTest {
         Plan proPlan = Plan.builder().name("PRO").stripePriceId("price_pro_123").build();
         when(planRepository.findByName("PRO")).thenReturn(Optional.of(proPlan));
         when(stripeProperties.isConfigured()).thenReturn(true);
+        givenClientWithoutSubscription(clientId);
         when(stripeProperties.getSuccessUrl()).thenReturn("https://app.example.com/success");
         when(stripeProperties.getCancelUrl()).thenReturn("https://app.example.com/cancel");
 
@@ -61,9 +62,11 @@ public class BillingServiceTest {
     @Test
     @DisplayName("createCheckoutSession: rejects an unknown plan name")
     void shouldRejectUnknownPlan() {
-        ApiClientDto clientDto = ApiClientDto.builder().id(UUID.randomUUID()).build();
+        UUID clientId = UUID.randomUUID();
+        ApiClientDto clientDto = ApiClientDto.builder().id(clientId).build();
 
         when(stripeProperties.isConfigured()).thenReturn(true);
+        givenClientWithoutSubscription(clientId);
         when(planRepository.findByName("GALAXY")).thenReturn(Optional.empty());
 
         assertThrows(PaymentProcessingException.class,
@@ -73,10 +76,12 @@ public class BillingServiceTest {
     @Test
     @DisplayName("createCheckoutSession: rejects a plan that has no Stripe price configured")
     void shouldRejectPlanWithoutStripePrice() {
-        ApiClientDto clientDto = ApiClientDto.builder().id(UUID.randomUUID()).build();
+        UUID clientId = UUID.randomUUID();
+        ApiClientDto clientDto = ApiClientDto.builder().id(clientId).build();
         Plan freePlan = Plan.builder().name("FREE").stripePriceId(null).build();
 
         when(stripeProperties.isConfigured()).thenReturn(true);
+        givenClientWithoutSubscription(clientId);
         when(planRepository.findByName("FREE")).thenReturn(Optional.of(freePlan));
 
         assertThrows(PaymentProcessingException.class,
@@ -102,6 +107,31 @@ public class BillingServiceTest {
         );
 
         verifyNoInteractions(planRepository);
+    }
+
+    @Test
+    @DisplayName("createCheckoutSession: sends an existing subscriber to the portal instead of starting a second subscription")
+    void shouldRejectCheckoutForExistingSubscriber() {
+        UUID clientId = UUID.randomUUID();
+        ApiClientDto clientDto = ApiClientDto.builder().id(clientId).build();
+
+        ApiClient client = ApiClient.builder()
+                .id(clientId)
+                .stripeSubscriptionId("sub_existing")
+                .build();
+
+        when(stripeProperties.isConfigured()).thenReturn(true);
+        when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
+
+        PaymentProcessingException exception = assertThrows(
+                PaymentProcessingException.class,
+                () -> billingService.createCheckoutSession(clientDto, "ENTERPRISE")
+        );
+
+        assertEquals(
+                "You already have an active subscription. Use the billing portal to change your plan.",
+                exception.getMessage()
+        );
     }
 
     // ---------- createPortalSession ----------
@@ -179,6 +209,11 @@ public class BillingServiceTest {
         );
 
         verifyNoInteractions(apiClientRepository);
+    }
+
+    private void givenClientWithoutSubscription(UUID clientId) {
+        ApiClient client = ApiClient.builder().id(clientId).build();
+        when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
     }
 
 }
