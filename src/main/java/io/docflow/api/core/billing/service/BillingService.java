@@ -32,6 +32,13 @@ public class BillingService {
 
     public String createCheckoutSession(ApiClientDto clientDto, String targetPlanName) throws StripeException {
         requireStripeConfigured();
+        ApiClient client = apiClientRepository.findById(clientDto.getId()).orElseThrow(
+                () -> new ResourceNotFoundException("Client", "id", clientDto.getId()));
+
+        if (client.getStripeSubscriptionId() != null) {
+            throw new PaymentProcessingException("You already have an active subscription. Use the billing portal to change your plan.");
+        }
+
         Plan plan = planRepository.findByName(targetPlanName)
                 .orElseThrow(() -> new PaymentProcessingException("Plan not found: " + targetPlanName));
 
