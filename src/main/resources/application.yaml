@@ -2,6 +2,8 @@ app:
   admin:
     username: ${ADMIN_USERNAME}
     password: ${ADMIN_PASSWORD}
+  storage:
+    retention-days: ${STORAGE_RETENTION_DAYS:30}
 
 storage:
   type: ${STORAGE_TYPE}
