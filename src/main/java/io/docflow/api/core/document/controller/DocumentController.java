@@ -45,8 +45,8 @@ public class DocumentController {
         DocumentUploadResult<Document> uploadResult = documentService.uploadSingle(file, callbackUrl, currentClient);
 
         return ResponseEntity.accepted()
-                .header("X-RateLimit-Limit", String.valueOf(currentClient.getMonthlyQuota()))
-                .header("X-RateLimit-Remaining", String.valueOf(uploadResult.remainingQuota()))
+                .header("X-Quota-Limit", String.valueOf(currentClient.getMonthlyQuota()))
+                .header("X-Quota-Remaining", String.valueOf(uploadResult.remainingQuota()))
                 .body(documentMapper.toResponse(uploadResult.upload()));
     }
 
@@ -66,8 +66,8 @@ public class DocumentController {
                 .toList();
 
         return ResponseEntity.accepted()
-                .header("X-RateLimit-Limit", String.valueOf(currentClient.getMonthlyQuota()))
-                .header("X-RateLimit-Remaining", String.valueOf(uploadResult.remainingQuota()))
+                .header("X-Quota-Limit", String.valueOf(currentClient.getMonthlyQuota()))
+                .header("X-Quota-Remaining", String.valueOf(uploadResult.remainingQuota()))
                 .body(responses);
     }
 

@@ -266,11 +266,12 @@ curl -X POST http://localhost:8080/api/v1/documents/upload \
 
 `callbackUrl` is optional; if provided, a signed webhook is sent once processing completes. It must be a public `http` or `https` URL: anything else (for example `localhost`, a private IP, or a host that cannot be resolved) is rejected at upload with `400 INVALID_REQUEST`, before the file is stored or any quota is used.
 
-Response headers include the current rate-limit/quota status:
+Response headers show your **monthly** document quota (it resets on the 1st of each calendar month):
 ```
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 97
+X-Quota-Limit: 100
+X-Quota-Remaining: 97
 ```
+These are not per-minute values. The per-minute rate limit is enforced separately and returns `429 Too Many Requests` when exceeded.
 
 ### Batch upload
 

@@ -49,8 +49,10 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
                         .file(validPdf("file", "invoice.pdf"))
                         .header("X-API-KEY", client.apiKey()))
                 .andExpect(status().isAccepted())
-                .andExpect(header().string("X-RateLimit-Limit", "5"))
-                .andExpect(header().string("X-RateLimit-Remaining", "4"));
+                .andExpect(header().string("X-Quota-Limit", "5"))
+                .andExpect(header().string("X-Quota-Remaining", "4"))
+                .andExpect(header().doesNotExist("X-RateLimit-Limit"))
+                .andExpect(header().doesNotExist("X-RateLimit-Remaining"));
 
         assertEquals(1, usageFor(client.client()).orElseThrow().getRequestCount());
         assertEquals(initialDocumentCount + 1, documentRepository.count());
@@ -74,8 +76,8 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
                         .file(validPdf("files", "three.pdf"))
                         .header("X-API-KEY", client.apiKey()))
                 .andExpect(status().isAccepted())
-                .andExpect(header().string("X-RateLimit-Limit", "10"))
-                .andExpect(header().string("X-RateLimit-Remaining", "7"));
+                .andExpect(header().string("X-Quota-Limit", "10"))
+                .andExpect(header().string("X-Quota-Remaining", "7"));
 
         assertEquals(3, usageFor(client.client()).orElseThrow().getRequestCount());
         assertEquals(initialDocumentCount + 3, documentRepository.count());
