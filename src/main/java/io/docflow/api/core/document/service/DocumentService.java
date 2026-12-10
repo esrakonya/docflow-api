@@ -44,6 +44,7 @@ public class DocumentService {
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
     private final UsageService usageService;
+    private final WebhookService webhookService;
 
     public Document getById(UUID id) {
         return documentRepository.findById(id)
@@ -83,6 +84,7 @@ public class DocumentService {
 
     @Transactional
     public DocumentUploadResult<Document> uploadSingle(MultipartFile file, String callbackUrl, ApiClientDto clientDto) {
+        webhookService.validateCallbackUrl(callbackUrl);
         int remainingQuota = usageService.checkAndReturnRemaining(clientDto);
         Document savedDoc = storeDocument(file, callbackUrl, clientDto);
 
@@ -91,6 +93,7 @@ public class DocumentService {
 
     @Transactional
     public DocumentUploadResult<List<Document>> uploadBatch(List<MultipartFile> files, String callbackUrl, ApiClientDto clientDto) {
+        webhookService.validateCallbackUrl(callbackUrl);
         int remainingQuota = usageService.checkAndReturnRemaining(clientDto, files.size());
         List<Document> savedDocuments = new ArrayList<>();
 

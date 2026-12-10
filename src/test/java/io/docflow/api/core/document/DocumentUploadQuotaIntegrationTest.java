@@ -26,8 +26,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
 
@@ -182,6 +181,39 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isInternalServerError());
 
         verify(storageService).delete(firstKey);
+    }
+
+    @Test
+    void uploadWithPrivateCallbackUrlIsRejectedBeforeQuotaIsUsed() throws Exception {
+        UploadClient client = createClient(5);
+        when(storageService.store(any())).thenReturn("single-" + UUID.randomUUID() + ".pdf");
+
+        mockMvc.perform(multipart("/api/v1/documents/upload")
+                .file(validPdf("file", "invoice.pdf"))
+                .param("callbackUrl", "http://localhost:3000/hook")
+                .header("X-API-KEY", client.apiKey()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        assertTrue(usageFor(client.client()).isEmpty());
+        verify(storageService, never()).store(any());
+    }
+
+    @Test
+    void batchUploadWithPrivateCallbackUrlIsRejectedBeforeQuotaIsUsed() throws Exception {
+        UploadClient client = createClient(5);
+        when(storageService.store(any())).thenReturn("single-" + UUID.randomUUID() + ".pdf");
+
+        mockMvc.perform(multipart("/api/v1/documents/upload/batch")
+                .file(validPdf("files", "one.pdf"))
+                .file(validPdf("files", "two.pdf"))
+                .param("callbackUrl", "http://169.254.169.254/latest/meta-data")
+                .header("X-API-KEY", client.apiKey()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        assertTrue(usageFor(client.client()).isEmpty());
+        verify(storageService, never()).store(any());
     }
 
     private UploadClient createClient(int quota) {
