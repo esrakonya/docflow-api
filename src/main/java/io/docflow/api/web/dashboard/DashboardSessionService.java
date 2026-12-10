@@ -45,6 +45,7 @@ public class DashboardSessionService {
         SecurityContextHolder.setContext(context);
 
         HttpSession session = httpRequest.getSession(true);
+        httpRequest.changeSessionId();
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
         return Optional.of(clientDto);
