@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.docflow.api.core.document.dto.DocumentWebhookEvent;
 import io.docflow.api.core.document.entity.DocumentStatus;
+import io.docflow.api.infrastructure.exception.InvalidRequestException;
 import io.docflow.api.infrastructure.exception.WebhookDeliveryException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -121,5 +122,18 @@ public class WebhookServiceTest {
             assertThrows(RuntimeException.class, () ->
                     webhookService.sendCallback(url, "secret", event));
         }
+    }
+
+    @Test
+    void publicIpCallbackUrlIsAccepted() {
+
+        assertDoesNotThrow(() -> webhookService.validateCallbackUrl("https://203.0.113.10/hook"));
+    }
+
+    @Test
+    void nonHttpCallbackUrlIsRejected() {
+
+        assertThrows(InvalidRequestException.class,
+                () -> webhookService.validateCallbackUrl("ftp://203.0.113.10/file"));
     }
 }

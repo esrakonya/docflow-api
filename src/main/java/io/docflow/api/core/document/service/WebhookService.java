@@ -2,6 +2,7 @@ package io.docflow.api.core.document.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.docflow.api.core.document.dto.DocumentWebhookEvent;
+import io.docflow.api.infrastructure.exception.InvalidRequestException;
 import io.docflow.api.infrastructure.exception.WebhookDeliveryException;
 import io.docflow.api.infrastructure.util.HashUtils;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,7 @@ import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.URI;
-import java.net.UnknownHostException;
+import java.net.*;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +29,35 @@ import java.util.concurrent.TimeUnit;
 public class WebhookService {
 
     private final ObjectMapper objectMapper;
+
+    private static final String INVALID_CALLBACK_URL = "callbackUrl must be a public http or https URL.";
+
+    public void validateCallbackUrl(String callbackUrl) {
+        if (callbackUrl == null || callbackUrl.isBlank()) {
+            return;
+        }
+
+        URI uri;
+        try {
+            uri = new URI(callbackUrl);
+        } catch (URISyntaxException e) {
+            throw new InvalidRequestException(INVALID_CALLBACK_URL);
+        }
+
+        String scheme = uri.getScheme();
+        if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
+            throw new InvalidRequestException(INVALID_CALLBACK_URL);
+        }
+
+        String host = uri.getHost();
+        if (host == null) {
+            throw new InvalidRequestException(INVALID_CALLBACK_URL);
+        }
+
+        if (getSafeAddress(host).isEmpty()) {
+            throw new InvalidRequestException(INVALID_CALLBACK_URL);
+        }
+    }
 
     public void sendCallback(String callbackUrl, String secret, DocumentWebhookEvent event) {
         if (callbackUrl == null || callbackUrl.isBlank()) {

@@ -264,7 +264,7 @@ curl -X POST http://localhost:8080/api/v1/documents/upload \
   -F "callbackUrl=https://your-system.com/webhooks/docflow"
 ```
 
-`callbackUrl` is optional; if provided, a signed webhook is sent once processing completes.
+`callbackUrl` is optional; if provided, a signed webhook is sent once processing completes. It must be a public `http` or `https` URL: anything else (for example `localhost`, a private IP, or a host that cannot be resolved) is rejected at upload with `400 INVALID_REQUEST`, before the file is stored or any quota is used.
 
 Response headers include the current rate-limit/quota status:
 ```
@@ -414,7 +414,7 @@ You should verify the `X-DocFlow-Signature` header using the `webhookSecret` you
 
 A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected `result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
 
-Webhook URLs pointing to `localhost`, private IP ranges (`10.x`, `192.168.x`, etc.), or cloud metadata addresses (`169.254.169.254`) are rejected (SSRF protection).
+Webhook URLs pointing to `localhost`, private IP ranges (`10.x`, `192.168.x`, etc.), or cloud metadata addresses (`169.254.169.254`) are rejected (SSRF protection). The check runs twice: at upload, so a wrong URL is reported to you immediately, and again right before delivery, because the IP address a domain name points to can change in between (DNS rebinding).
 
 ## Storage
 
