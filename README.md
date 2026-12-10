@@ -166,6 +166,7 @@ docker compose up -d postgres kafka redis minio zipkin
 | `MINIO_ACCESS_KEY` | Yes, if `STORAGE_TYPE=minio` | — | MinIO access key |
 | `MINIO_SECRET_KEY` | Yes, if `STORAGE_TYPE=minio` | — | MinIO secret key |
 | `MINIO_BUCKET` | Yes, if `STORAGE_TYPE=minio` | — | Bucket name (created automatically on startup if missing) |
+| `STORAGE_RETENTION_DAYS` | No | `30` | Days to keep uploaded files; `0` keeps them forever (see [Storage](#storage)) |
 | `STRIPE_SECRET_KEY` | Yes, for billing | — | Stripe secret key (`sk_test_...` / `sk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | Yes, for billing | — | Signing secret for the `/api/v1/webhooks/stripe` endpoint |
 | `STRIPE_SUCCESS_URL` | Yes, for billing | — | Where Stripe Checkout redirects on success (e.g. `http://localhost:8080/payment/success`) |
@@ -419,7 +420,7 @@ Webhook URLs pointing to `localhost`, private IP ranges (`10.x`, `192.168.x`, et
 
 The `STORAGE_TYPE` environment variable can be set to `minio` (default) or `local`. When set to `local`, files are saved under `app.upload.dir` (default `./uploads`).
 
-Both storage backends have a scheduled cleanup job that removes files older than a configured age.
+Both storage backends have a scheduled cleanup job that runs every night at 03:00 and deletes uploaded files older than `STORAGE_RETENTION_DAYS` days (default `30`). Set it to `0` to keep files forever; a negative value stops the application at startup. Only the original uploaded file is deleted: the document record and its extracted data stay in the database and remain available through the API.
 
 ## Testing
 
