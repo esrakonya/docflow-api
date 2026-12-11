@@ -18,6 +18,7 @@
 <div class="card">
     <h1>Log in to Admin</h1>
     <div class="error" th:if="${param.error}">Wrong username or password.</div>
+    <div class="error" th:if="${param.locked}">Too many failed attempts. Try again in 15 minutes.</div>
     <div class="success" th:if="${param.logout}">You have been logged out.</div>
 
     <form th:action="@{/admin/login}" method="post">
