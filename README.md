@@ -381,6 +381,10 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 
 Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subsequent requests.
 
+**Failed login limit.** After 5 failed attempts from the same IP for the same username, `POST /api/v1/auth/login` answers `429 RATE_LIMIT_EXCEEDED` for 15 minutes, even if the password is correct. A successful login resets the count. The lock is per IP + username pair, so an attacker cannot lock the real admin out from a different address. Use a strong `ADMIN_PASSWORD` anyway: the limit slows guessing down, it does not replace a good password.
+
+The counter is kept in memory: it resets when the application restarts, and each instance keeps its own count. If you run behind a reverse proxy or load balancer, set `server.forward-headers-strategy=native` (or `framework`) so the client IP is read from the proxy's forwarding headers; otherwise every request appears to come from the proxy's IP and all users share one counter.
+
 ### Reviewing documents
 
 After extraction, a validator checks the result. If it finds a problem (a low confidence score, a total that doesn't match the line items plus tax, a missing vendor name), the document gets status `NEEDS_REVIEW` instead of `PROCESSED`, and the reasons are saved as `warnings`.
@@ -438,6 +442,7 @@ Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) tha
 This project is under active development. Currently known gaps:
 
 - The initial admin user is seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` with no forced password change on first login.
+- The failed login limit currently covers the admin JWT endpoint (`POST /api/v1/auth/login`) only; the browser login at `/admin/login` is not limited yet.
 - Uploaded files are not scanned for viruses/malware.
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.
 
