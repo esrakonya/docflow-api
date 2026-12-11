@@ -1,5 +1,6 @@
 package io.docflow.api.infrastructure.security;
 
+import io.docflow.api.core.admin.service.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
@@ -17,6 +18,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -28,6 +31,7 @@ public class SecurityConfig {
 
     private final ApiKeyAuthenticationFilter apiKeyFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final LoginAttemptService loginAttemptService;
 
 
     @Bean
@@ -64,6 +68,10 @@ public class SecurityConfig {
     @Bean
     @Order(3)
     public SecurityFilterChain adminPagesFilterChain(HttpSecurity http) throws Exception {
+        SavedRequestAwareAuthenticationSuccessHandler defaultSuccess = new SavedRequestAwareAuthenticationSuccessHandler();
+        defaultSuccess.setDefaultTargetUrl("/admin/dashboard");
+        SimpleUrlAuthenticationFailureHandler defaultFailure = new SimpleUrlAuthenticationFailureHandler("/admin/login?error");
+
         return http
                 .securityMatchers(matcher -> matcher.requestMatchers(
                         "/admin/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"))
@@ -75,9 +83,16 @@ public class SecurityConfig {
                 )
                 .formLogin(form -> form
                         .loginPage("/admin/login")
-                        .defaultSuccessUrl("/admin/dashboard")
-                        .failureUrl("/admin/login?error")
+                        .successHandler((request, response, authentication) -> {
+                            loginAttemptService.recordSuccess(request.getRemoteAddr(), request.getParameter("username"));
+                            defaultSuccess.onAuthenticationSuccess(request, response, authentication);
+                        })
+                        .failureHandler((request, response, exception) -> {
+                            loginAttemptService.recordFailure(request.getRemoteAddr(), request.getParameter("username"));
+                            defaultFailure.onAuthenticationFailure(request, response, exception);
+                        })
                 )
+                .addFilterBefore(new AdminLoginAttemptFilter(loginAttemptService), UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
                         .logoutSuccessUrl("/admin/login?logout")

@@ -381,7 +381,7 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 
 Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subsequent requests.
 
-**Failed login limit.** After 5 failed attempts from the same IP for the same username, `POST /api/v1/auth/login` answers `429 RATE_LIMIT_EXCEEDED` for 15 minutes, even if the password is correct. A successful login resets the count. The lock is per IP + username pair, so an attacker cannot lock the real admin out from a different address. Use a strong `ADMIN_PASSWORD` anyway: the limit slows guessing down, it does not replace a good password.
+**Failed login limit.** After 5 failed attempts from the same IP for the same username, admin login is locked for 15 minutes, even if the password is correct: `POST /api/v1/auth/login` answers `429 RATE_LIMIT_EXCEEDED`, and the browser login at `/admin/login` shows a "Too many failed attempts" message. Both logins share the same counter. A successful login resets the count. The lock is per IP + username pair, so an attacker cannot lock the real admin out from a different address. Use a strong `ADMIN_PASSWORD` anyway: the limit slows guessing down, it does not replace a good password.
 
 The counter is kept in memory: it resets when the application restarts, and each instance keeps its own count. If you run behind a reverse proxy or load balancer, set `server.forward-headers-strategy=native` (or `framework`) so the client IP is read from the proxy's forwarding headers; otherwise every request appears to come from the proxy's IP and all users share one counter.
 
