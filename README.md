@@ -442,7 +442,6 @@ Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) tha
 This project is under active development. Currently known gaps:
 
 - The initial admin user is seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` with no forced password change on first login.
-- The failed login limit currently covers the admin JWT endpoint (`POST /api/v1/auth/login`) only; the browser login at `/admin/login` is not limited yet.
 - Uploaded files are not scanned for viruses/malware.
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.
 
