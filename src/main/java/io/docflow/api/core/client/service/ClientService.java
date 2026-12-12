@@ -104,6 +104,7 @@ public class ClientService {
                         .rateLimitPerMin(client.getPlan().getRateLimitPerMin())
                         .planName(client.getPlan().getName())
                         .stripeCustomerId(client.getStripeCustomerId())
+                        .subscribed(client.getStripeSubscriptionId() != null)
                         .build());
     }
 }
