@@ -356,6 +356,8 @@ Once logged in:
 
 Logging out (button in the header on every page) invalidates the session server-side; the same cookie will not work again afterward.
 
+Each dashboard request reloads the client's current plan and status from the database, so a plan change (for example, after a Stripe upgrade) shows up on the next page load without logging in again. If the account is suspended or deactivated, the next dashboard request ends the session and redirects to the login page with an "account is no longer active" message.
+
 ## Billing
 
 Billing is handled entirely through Stripe:

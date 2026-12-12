@@ -17,6 +17,7 @@
 <div class="card">
     <h1>Sign in to docFlow</h1>
     <div class="error" th:if="${error}" th:text="${error}"></div>
+    <div class="error" th:if="${param.inactive}">Your account is no longer active. Please contact support.</div>
     <form th:action="@{/dashboard/login}" method="post">
         <label for="apiKey">API Key</label>
         <input type="text" id="apiKey" name="apiKey" placeholder="docflow_live_..." autocomplete="off" required>
