@@ -346,6 +346,8 @@ A server-rendered dashboard at `http://localhost:8080/dashboard` lets a client m
 
 **Logging in** (`GET /dashboard/login`): enter any one of your active API keys. This exchanges it for a session cookie - the key itself is never stored in the browser.
 
+Each dashboard request reloads the client's current plan and status from the database, so a plan change (for example, after a Stripe upgrade) shows up on the next page load without logging in again. If the account is suspended or deactivated, the next dashboard request ends the session and redirects to the login page with an "account is no longer active" message.
+
 Once logged in:
 
 | Page | URL | What it does |

@@ -1,6 +1,8 @@
 package io.docflow.api.infrastructure.security;
 
 import io.docflow.api.core.admin.service.LoginAttemptService;
+import io.docflow.api.core.client.service.ClientService;
+import io.docflow.api.web.dashboard.DashboardSessionRefreshFilter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
@@ -17,10 +19,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
-import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
-import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.*;
 
 @Configuration
 @EnableWebSecurity
@@ -32,6 +32,7 @@ public class SecurityConfig {
     private final ApiKeyAuthenticationFilter apiKeyFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final LoginAttemptService loginAttemptService;
+    private final ClientService clientService;
 
 
     @Bean
@@ -49,6 +50,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         new LoginUrlAuthenticationEntryPoint("/dashboard/login")
                 ))
+                .addFilterBefore(new DashboardSessionRefreshFilter(clientService), AuthorizationFilter.class)
                 .build();
     }
 

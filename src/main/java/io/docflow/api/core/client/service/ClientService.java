@@ -3,6 +3,7 @@ package io.docflow.api.core.client.service;
 import io.docflow.api.core.billing.entity.Plan;
 import io.docflow.api.core.billing.entity.PlanTier;
 import io.docflow.api.core.billing.repository.PlanRepository;
+import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.dto.ClientRegistrationResponse;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.entity.ApiKey;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -89,5 +91,19 @@ public class ClientService {
         clientCacheService.evictAllCacheForClient(client.getId());
 
         log.info("Client {} status uploaded to {} and cache cleared.", clientId, newStatus);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ApiClientDto> findCurrentClient(UUID clientId) {
+        return apiClientRepository.findById(clientId)
+                .map(client -> ApiClientDto.builder()
+                        .id(client.getId())
+                        .companyName(client.getCompanyName())
+                        .status(client.getStatus())
+                        .monthlyQuota(client.getPlan().getMonthlyQuota())
+                        .rateLimitPerMin(client.getPlan().getRateLimitPerMin())
+                        .planName(client.getPlan().getName())
+                        .stripeCustomerId(client.getStripeCustomerId())
+                        .build());
     }
 }
