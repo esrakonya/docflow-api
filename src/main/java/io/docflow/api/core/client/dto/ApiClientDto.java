@@ -26,4 +26,5 @@ public class ApiClientDto implements Serializable {
     private String planName;
     private OffsetDateTime expiresAt;
     private String stripeCustomerId;
+    private boolean subscribed;
 }

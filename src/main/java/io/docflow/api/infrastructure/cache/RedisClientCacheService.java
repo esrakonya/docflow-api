@@ -100,6 +100,7 @@ public class RedisClientCacheService implements ClientCacheService {
                 .planName(entity.getPlan().getName())
                 .expiresAt(apiKey.getExpiresAt())
                 .stripeCustomerId(entity.getStripeCustomerId())
+                .subscribed(entity.getStripeSubscriptionId() != null)
                 .build();
     }
 }

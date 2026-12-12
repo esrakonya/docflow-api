@@ -2,7 +2,6 @@ package io.docflow.api.web.dashboard;
 
 import com.stripe.exception.StripeException;
 import io.docflow.api.core.billing.entity.Plan;
-import io.docflow.api.core.billing.entity.PlanTier;
 import io.docflow.api.core.billing.repository.PlanRepository;
 import io.docflow.api.core.billing.service.BillingService;
 import io.docflow.api.core.client.dto.ApiClientDto;
@@ -49,8 +48,8 @@ public class DashboardBillingController {
         model.addAttribute("currentPlan", currentClient.getPlanName());
         model.addAttribute("upgradeOptions", upgradeOptions);
 
-        model.addAttribute("hasBillingAccount", !PlanTier.FREE.equalsIgnoreCase(currentClient.getPlanName()));
         model.addAttribute("hasBillingAccount", currentClient.getStripeCustomerId() != null);
+        model.addAttribute("hasActiveSubscription", currentClient.isSubscribed());
         return "dashboard/billing";
     }
 

@@ -57,8 +57,9 @@
 
     <div class="card">
         <h2>Available plans</h2>
-        <p class="empty" th:if="${#lists.isEmpty(upgradeOptions)}">You're already on the highest available plan.</p>
-        <div class="plan-grid" th:unless="${#lists.isEmpty(upgradeOptions)}">
+        <p class="empty" th:if="${hasActiveSubscription}">To change your plan, use <strong>Manage my subscription</strong> above.</p>
+        <p class="empty" th:if="${!hasActiveSubscription and #lists.isEmpty(upgradeOptions)}">You're already on the highest available plan.</p>
+        <div class="plan-grid" th:if="${!hasActiveSubscription and !#lists.isEmpty(upgradeOptions)}">
             <div class="plan-option" th:each="plan : ${upgradeOptions}">
                 <span class="name" th:text="${plan.name}">PRO</span>
                 <span class="quota" th:text="${plan.monthlyQuota} + ' requests / month, ' + ${plan.rateLimitPerMin} + ' req/min'">1000 requests / month</span>
