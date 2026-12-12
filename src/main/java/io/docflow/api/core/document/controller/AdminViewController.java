@@ -1,6 +1,7 @@
 package io.docflow.api.core.document.controller;
 
 import io.docflow.api.core.document.entity.Document;
+import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.extraction.repository.ExtractedDataRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.UUID;
 
@@ -27,14 +29,18 @@ public class AdminViewController {
     @GetMapping
     public String showDashboard(
             Model model,
-            @PageableDefault(size = 10, sort = "uploadedAt", direction = Sort.Direction.DESC) Pageable pageable
+            @PageableDefault(size = 10, sort = "uploadedAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @RequestParam(required = false) DocumentStatus status
     ) {
-        Page<Document> documentPage = documentRepository.findAll(pageable);
+        Page<Document> documentPage = (status == null)
+                ? documentRepository.findAll(pageable)
+                : documentRepository.findAllByStatus(status, pageable);
 
         model.addAttribute("documents", documentPage.getContent());
         model.addAttribute("currentPage", documentPage.getNumber());
         model.addAttribute("totalPages", documentPage.getTotalPages());
         model.addAttribute("totalItems", documentPage.getTotalElements());
+        model.addAttribute("selectedStatus", status);
 
         return "dashboard";
     }

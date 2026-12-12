@@ -391,7 +391,7 @@ The counter is kept in memory: it resets when the application restarts, and each
 
 After extraction, a validator checks the result. If it finds a problem (a low confidence score, a total that doesn't match the line items plus tax, a missing vendor name), the document gets status `NEEDS_REVIEW` instead of `PROCESSED`, and the reasons are saved as `warnings`.
 
-1. Find the document on `/admin/dashboard` and open `/admin/dashboard/document/{documentId}` to see the extracted data and its warnings.
+1. Find the document on `/admin/dashboard`. Click **Needs review** (or open `/admin/dashboard?status=NEEDS_REVIEW`) to list only the documents waiting for review; they are also highlighted in the list. Open `/admin/dashboard/document/{documentId}` to see the extracted data and its warnings.
 2. Send the corrected values:
 
 ```bash
