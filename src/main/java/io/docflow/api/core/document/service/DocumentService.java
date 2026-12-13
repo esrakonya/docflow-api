@@ -70,8 +70,7 @@ public class DocumentService {
 
     @Transactional
     public void markAsProcessed(UUID id, OffsetDateTime processedAt) {
-        Document doc = documentRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("Document not found: " + id));
+        Document doc = getById(id);
         doc.setStatus(DocumentStatus.PROCESSED);
         doc.setProcessedAt(processedAt);
         documentRepository.save(doc);
@@ -107,8 +106,7 @@ public class DocumentService {
 
     @Transactional
     public void updateStatus(UUID id, DocumentStatus status) {
-        Document doc = documentRepository.findById(id)
-                        .orElseThrow(() -> new RuntimeException("Document not found: " + id));
+        Document doc = getById(id);
         doc.setStatus(status);
         documentRepository.save(doc);
     }
