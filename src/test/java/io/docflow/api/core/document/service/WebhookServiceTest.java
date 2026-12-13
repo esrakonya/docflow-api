@@ -16,14 +16,18 @@ import org.mockito.InjectMocks;
 import org.mockito.MockedStatic;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -33,7 +37,7 @@ import static org.mockito.Mockito.*;
  * Covers HMAC signature generation, SSRF protection via DNS Pinning,
  * network isolation, and end-to-end TLS handshake verification using WireMock.
  */
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 public class WebhookServiceTest {
 
     @Spy private ObjectMapper objectMapper = new ObjectMapper();
@@ -135,5 +139,18 @@ public class WebhookServiceTest {
 
         assertThrows(InvalidRequestException.class,
                 () -> webhookService.validateCallbackUrl("ftp://203.0.113.10/file"));
+    }
+
+    @Test
+    void unresolvableCallbackHostIsNotLoggedAsError(CapturedOutput output) {
+        try (MockedStatic<InetAddress> mockedInet = mockStatic(InetAddress.class)) {
+            mockedInet.when(() -> InetAddress.getAllByName("no-such-host.invalid"))
+                    .thenThrow(new UnknownHostException("no-such-host.invalid"));
+
+            assertThrows(InvalidRequestException.class,
+                    () -> webhookService.validateCallbackUrl("https://no-such-host.invalid/hook"));
+        }
+
+        assertThat(output).doesNotContain("ERROR");
     }
 }
