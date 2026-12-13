@@ -29,7 +29,8 @@ class StripeConfigTest {
                         "docflow.billing.stripe.secret-key=sk_test_test_purpose_only",
                         "docflow.billing.stripe.webhook-secret=whsec_test_purpose_only",
                         "docflow.billing.stripe.success-url=http://test-server/payment/success",
-                        "docflow.billing.stripe.cancel-url=http://test-server/payment/cancel"
+                        "docflow.billing.stripe.cancel-url=http://test-server/payment/cancel",
+                        "docflow.billing.stripe.portal-return-url=http://test-server/dashboard/billing"
                 )
                 .run(context -> {
                     assertThat(context).hasNotFailed();
@@ -53,6 +54,21 @@ class StripeConfigTest {
 
                     StripeProperties properties = context.getBean(StripeProperties.class);
 
+                    assertThat(properties.isConfigured()).isFalse();
+                });
+    }
+
+    @Test
+    void missingPortalReturnUrl_isNotConfigured() {
+        contextRunner
+                .withPropertyValues(
+                        "docflow.billing.stripe.secret-key=sk_test_test_purpose_only",
+                        "docflow.billing.stripe.webhook-secret=whsec_test_purpose_only",
+                        "docflow.billing.stripe.success-url=http://test-server/payment/success",
+                        "docflow.billing.stripe.cancel-url=http://test-server/payment/cancel"
+                )
+                .run(context -> {
+                    StripeProperties properties = context.getBean(StripeProperties.class);
                     assertThat(properties.isConfigured()).isFalse();
                 });
     }

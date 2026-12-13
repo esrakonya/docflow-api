@@ -171,6 +171,7 @@ docker compose up -d postgres kafka redis minio zipkin
 | `STRIPE_WEBHOOK_SECRET` | Yes, for billing | — | Signing secret for the `/api/v1/webhooks/stripe` endpoint |
 | `STRIPE_SUCCESS_URL` | Yes, for billing | — | Where Stripe Checkout redirects on success (e.g. `http://localhost:8080/payment/success`) |
 | `STRIPE_CANCEL_URL` | Yes, for billing | — | Where Stripe Checkout redirects on cancellation |
+| `STRIPE_PORTAL_RETURN_URL` | Yes, for billing | — | Where the Stripe Customer Portal sends the client back (e.g. `http://localhost:8080/dashboard/billing`) |
 | `STRIPE_PRICE_PRO` | Yes, to sell PRO | — | Stripe price id (`price_...`) for the PRO plan. Applied to the plan on every startup; if empty, PRO cannot be purchased |
 | `STRIPE_PRICE_ENTERPRISE` | Yes, to sell ENTERPRISE | — | Stripe price id (`price_...`) for the ENTERPRISE plan. Same behavior as above |
 | `SESSION_COOKIE_SECURE` | No | `true` | Set to `false` only for local HTTP development of the dashboard; must be `true` (or omitted) wherever the app is served over HTTPS |
@@ -364,7 +365,7 @@ Billing is handled entirely through Stripe:
 
 - **Setting up prices**: in your Stripe dashboard, create a recurring price for the PRO and ENTERPRISE plans, then put their ids in `STRIPE_PRICE_PRO` and `STRIPE_PRICE_ENTERPRISE` and restart the app. Until a price id is set, upgrading to that plan returns "This plan is not available for purchase."
 - **Upgrading**: `POST /api/v1/billing/upgrade?targetPlan=PRO` (or `ENTERPRISE`) creates a Stripe Checkout session and returns its URL (`{"checkoutUrl": "..."}`) — or, from the dashboard, clicking "Upgrade" does the same and redirects the browser directly.
-- **Managing an existing subscription**: `POST /api/v1/billing/portal` returns a Stripe Customer Portal URL (`{"portalUrl": "..."}`), where a client can update payment methods, change plans, or cancel.
+- **Managing an existing subscription**: `POST /api/v1/billing/portal` returns a Stripe Customer Portal URL (`{"portalUrl": "..."}`), where a client can update payment methods, change plans, or cancel. Leaving the portal returns the client to `STRIPE_PORTAL_RETURN_URL`.
 - **Changing plans**: a client who already has a subscription cannot start a second Checkout; the upgrade request is rejected with a message pointing to the billing portal. For plan changes to work there, enable "Customers can switch plans" in your Stripe dashboard (Settings → Billing → Customer portal) and add the PRO and ENTERPRISE prices to it.
 - **Staying in sync**: `POST /api/v1/webhooks/stripe` receives Stripe's webhook events (signature-verified using `STRIPE_WEBHOOK_SECRET`) and updates the client's plan as their subscription changes — this is what actually applies an upgrade/downgrade/cancellation, not the redirect back from Checkout.
 - After Checkout, Stripe redirects the browser to `STRIPE_SUCCESS_URL` or `STRIPE_CANCEL_URL` (by default, `/payment/success` and `/payment/cancel`), which render a plain confirmation page with a link back into the dashboard. The plan change itself may land a moment after that page renders, since it depends on the webhook above.

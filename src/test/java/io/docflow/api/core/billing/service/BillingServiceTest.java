@@ -14,6 +14,7 @@ import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -148,7 +149,7 @@ public class BillingServiceTest {
                 .build();
         when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
         when(stripeProperties.isConfigured()).thenReturn(true);
-        when(stripeProperties.getCancelUrl()).thenReturn("https://app.example.com/cancel");
+        when(stripeProperties.getPortalReturnUrl()).thenReturn("https://app.example.com/dashboard/billing");
 
         com.stripe.model.billingportal.Session mockPortalSession = mock(com.stripe.model.billingportal.Session.class);
         when(mockPortalSession.getUrl()).thenReturn("https://billing.stripe.com/session/xyz");
@@ -161,6 +162,11 @@ public class BillingServiceTest {
             String url = billingService.createPortalSession(clientDto);
 
             assertEquals("https://billing.stripe.com/session/xyz", url);
+
+            ArgumentCaptor<com.stripe.param.billingportal.SessionCreateParams> captor =
+                    ArgumentCaptor.forClass(com.stripe.param.billingportal.SessionCreateParams.class);
+            mockedPortal.verify(() -> com.stripe.model.billingportal.Session.create(captor.capture()));
+            assertEquals("https://app.example.com/dashboard/billing", captor.getValue().getReturnUrl());
         }
     }
 
