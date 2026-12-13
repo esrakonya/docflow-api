@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.UUID;
 
@@ -37,8 +38,8 @@ public class StripeEventHandlerService {
     private final PlanRepository planRepository;
     private final ProcessedStripeEventRepository eventRepository;
     private final ClientCacheService clientCacheService;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public void fulfillCheckout(String eventId, Session session) throws StripeException {
         if (eventRepository.existsByEventId(eventId)) {
             log.info("Stripe event {} already processed. Skipping.", eventId);
@@ -51,22 +52,26 @@ public class StripeEventHandlerService {
         String priceId = retrievedSession.getLineItems().getData().get(0).getPrice().getId();
         UUID clientId = UUID.fromString(retrievedSession.getClientReferenceId());
 
-        ApiClient client = apiClientRepository.findById(clientId)
-                .orElseThrow(() -> new ResourceNotFoundException("Client", "id", clientId));
+        // Stripe is called above, outside the transaction, so a slow response does not hold a DB connection.
+        // TransactionTemplate instead of a second @Transactional method: a call through `this` skips Spring's proxy.
+        transactionTemplate.executeWithoutResult(status -> {
+            ApiClient client = apiClientRepository.findById(clientId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Client", "id", clientId));
 
-        Plan newPlan = planRepository.findByStripePriceId(priceId)
-                .orElseThrow(() -> new PaymentProcessingException("Plan not found for price: " + priceId));
+            Plan newPlan = planRepository.findByStripePriceId(priceId)
+                    .orElseThrow(() -> new PaymentProcessingException("Plan not found for price: " + priceId));
 
-        client.setPlan(newPlan);
-        client.setStripeCustomerId(retrievedSession.getCustomer());
-        client.setStripeSubscriptionId(retrievedSession.getSubscription());
-        apiClientRepository.save(client);
+            client.setPlan(newPlan);
+            client.setStripeCustomerId(retrievedSession.getCustomer());
+            client.setStripeSubscriptionId(retrievedSession.getSubscription());
+            apiClientRepository.save(client);
 
-        clientCacheService.evictAllCacheForClient(client.getId());
+            clientCacheService.evictAllCacheForClient(client.getId());
 
-        eventRepository.save(ProcessedStripeEvent.builder().eventId(eventId).eventType("checkout.completed").build());
+            eventRepository.save(ProcessedStripeEvent.builder().eventId(eventId).eventType("checkout.completed").build());
 
-        log.info("Client {} successfully upgraded to plan: {}", clientId, newPlan.getName());
+            log.info("Client {} successfully upgraded to plan: {}", clientId, newPlan.getName());
+        });
     }
 
     @Transactional
