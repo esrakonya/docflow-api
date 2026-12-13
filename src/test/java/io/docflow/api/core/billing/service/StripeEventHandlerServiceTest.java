@@ -19,10 +19,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,6 +41,8 @@ public class StripeEventHandlerServiceTest {
     @Mock private PlanRepository planRepository;
     @Mock private ProcessedStripeEventRepository eventRepository;
     @Mock private ClientCacheService clientCacheService;
+
+    @Mock private TransactionTemplate transactionTemplate;
 
     @InjectMocks
     private StripeEventHandlerService stripeEventHandlerService;
@@ -73,6 +78,11 @@ public class StripeEventHandlerServiceTest {
         when(eventRepository.existsByEventId(eventId)).thenReturn(false);
         when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
         when(planRepository.findByStripePriceId(stripePriceId)).thenReturn(Optional.of(proPlan));
+        doAnswer(invocation -> {
+            Consumer<TransactionStatus> work = invocation.getArgument(0);
+            work.accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
 
         try (MockedStatic<Session> mockedStripeSession = mockStatic(Session.class)) {
             mockedStripeSession.when(() -> Session.retrieve(eq("sess_999"), any(SessionRetrieveParams.class), any()))
