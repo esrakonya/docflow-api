@@ -14,6 +14,7 @@ public class StripeProperties {
     private String webhookSecret;
     private String successUrl;
     private String cancelUrl;
+    private String portalReturnUrl;
     private String pricePro;
     private String priceEnterprise;
 
@@ -21,7 +22,8 @@ public class StripeProperties {
         return hasText(secretKey)
                 && hasText(webhookSecret)
                 && hasText(successUrl)
-                && hasText(cancelUrl);
+                && hasText(cancelUrl)
+                && hasText(portalReturnUrl);
     }
 
     private boolean hasText(String value) {

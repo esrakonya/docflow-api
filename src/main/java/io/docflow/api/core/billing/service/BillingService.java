@@ -72,7 +72,7 @@ public class BillingService {
 
         com.stripe.param.billingportal.SessionCreateParams params = com.stripe.param.billingportal.SessionCreateParams.builder()
                 .setCustomer(client.getStripeCustomerId())
-                .setReturnUrl(stripeProperties.getCancelUrl())
+                .setReturnUrl(stripeProperties.getPortalReturnUrl())
                 .build();
 
         com.stripe.model.billingportal.Session portalSession = com.stripe.model.billingportal.Session.create(params);

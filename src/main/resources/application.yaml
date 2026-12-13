@@ -88,6 +88,7 @@ docflow:
       webhook-secret: ${STRIPE_WEBHOOK_SECRET}
       success-url: ${STRIPE_SUCCESS_URL}
       cancel-url: ${STRIPE_CANCEL_URL}
+      portal-return-url: ${STRIPE_PORTAL_RETURN_URL}
       price-pro: ${STRIPE_PRICE_PRO:}
       price-enterprise: ${STRIPE_PRICE_ENTERPRISE:}
 
