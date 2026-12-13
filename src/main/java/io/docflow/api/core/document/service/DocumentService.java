@@ -16,6 +16,7 @@ import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.storage.service.StorageService;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import io.docflow.api.infrastructure.util.FileSanitizer;
+import io.docflow.api.infrastructure.util.FileValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -45,6 +46,7 @@ public class DocumentService {
     private final ObjectMapper objectMapper;
     private final UsageService usageService;
     private final WebhookService webhookService;
+    private final FileValidator fileValidator;
 
     public Document getById(UUID id) {
         return documentRepository.findById(id)
@@ -157,7 +159,7 @@ public class DocumentService {
                 .build();
         Document savedDoc = documentRepository.save(doc);
 
-        saveToOutbox(savedDoc, storagePath, file.getContentType());
+        saveToOutbox(savedDoc, storagePath, fileValidator.detectType(file));
 
         return savedDoc;
     }
