@@ -14,28 +14,11 @@ import org.springframework.validation.annotation.Validated;
 @Getter @Setter
 public class AppProperties {
 
-    private final Security security = new Security();
-
     @Valid
     private final Storage storage = new Storage();
 
-    private final Admin admin = new Admin();
-
-    @Getter @Setter
-    public static class Security {
-        private String jwtSecret;
-        private long jwtExpirationMs;
-    }
-
-    @Getter @Setter
-    public static class Admin {
-        private String username = "admin";
-        private String password = "admin123";
-    }
-
     @Getter @Setter
     public static class Storage {
-        private String type = "minio";
         @Min(0)
         private int retentionDays = 30;
     }
