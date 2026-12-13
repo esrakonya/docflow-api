@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Set;
 
 @Component
@@ -32,15 +33,18 @@ public class FileValidator {
             throw new InvalidRequestException("File size exceeds 10MB limit");
         }
 
-        try {
-            String detectedType = tika.detect(file.getInputStream());
+        String detectedType = detectType(file);
+        if (!ALLOWED_TYPES.contains(detectedType)) {
+            log.warn("UNSUPPORTED FILE TYPE ATTEMPT: Detected as {}", detectedType);
+            throw new InvalidRequestException("Unsupported file format. Actual type is: " + detectedType);
+        }
+    }
 
+    public String detectType(MultipartFile file) {
+        try (InputStream in = file.getInputStream()) {
+            String detectedType = tika.detect(in);
             log.debug("Apache Tika detected file type: {}", detectedType);
-
-            if (!ALLOWED_TYPES.contains(detectedType)) {
-                log.warn("UNSUPPORTED FILE TYPE ATTEMPT: Detected as {}", detectedType);
-                throw new InvalidRequestException("Unsupported file format. Actual type is: " + detectedType);
-            }
+            return detectedType;
         } catch (IOException e) {
             log.error("File detection error: ", e);
             throw new InvalidRequestException("Could not verify file integrity");

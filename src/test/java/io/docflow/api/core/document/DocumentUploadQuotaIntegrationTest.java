@@ -5,6 +5,7 @@ import io.docflow.api.core.billing.entity.Plan;
 import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.entity.ClientStatus;
+import io.docflow.api.core.common.entity.OutboxMessage;
 import io.docflow.api.core.common.repository.OutboxRepository;
 import io.docflow.api.infrastructure.exception.StorageException;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -216,6 +218,28 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
 
         assertTrue(usageFor(client.client()).isEmpty());
         verify(storageService, never()).store(any());
+    }
+
+    @Test
+    void outboxEventUsesDetectedContentTypeNotTheClaimedOne() throws Exception {
+        UploadClient client = createClient(5);
+        String storagePath = "detected-" + UUID.randomUUID() + ".pdf";
+        when(storageService.store(any())).thenReturn(storagePath);
+
+        MockMultipartFile pdfClaimingToBeBinary = new MockMultipartFile(
+                "file", "invoice.pdf", "application/octet-stream", "%PDF-1.5\n%type-test".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/documents/upload")
+                .file(pdfClaimingToBeBinary)
+                .header("X-API-KEY", client.apiKey()))
+                .andExpect(status().isAccepted());
+
+        String payload = outboxRepository.findAll().stream()
+                .map(OutboxMessage::getPayload)
+                .filter(p -> p.contains(storagePath))
+                .findFirst()
+                .orElseThrow();
+        assertThat(payload).contains("\"contentType\":\"application/pdf\"");
     }
 
     private UploadClient createClient(int quota) {
