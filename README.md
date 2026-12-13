@@ -392,7 +392,7 @@ The counter is kept in memory: it resets when the application restarts, and each
 After extraction, a validator checks the result. If it finds a problem (a low confidence score, a total that doesn't match the line items plus tax, a missing vendor name), the document gets status `NEEDS_REVIEW` instead of `PROCESSED`, and the reasons are saved as `warnings`.
 
 1. Find the document on `/admin/dashboard`. Click **Needs review** (or open `/admin/dashboard?status=NEEDS_REVIEW`) to list only the documents waiting for review; they are also highlighted in the list. Open `/admin/dashboard/document/{documentId}` to see the extracted data and its warnings.
-2. Send the corrected values:
+2. Fix the values in the **Correct extracted data** form on the same page and click **Save correction**. The form is filled with the current values, so only change what is wrong. Scripts can send the same correction to the REST endpoint instead:
 
 ```bash
   curl -X PUT http://localhost:8080/api/v1/admin/documents/{documentId}/correction \
@@ -401,7 +401,7 @@ After extraction, a validator checks the result. If it finds a problem (a low co
     -d '{"vendorName": "Aydin Office Supplies", "invoiceNumber": "INV-2026-00481", "invoiceDate": "2026-06-10", "totalAmount": 11247.00, "taxAmount": 1874.50, "currency": "TRY"}'
  ```
 
-`vendorName`, `invoiceNumber`, `invoiceDate` and `totalAmount` are required. The request replaces these six fields as a whole, so send `taxAmount` and `currency` too, or they are cleared. The response is `204 No Content`, or `404` if the document has no extracted data.
+`vendorName`, `invoiceNumber`, `invoiceDate` and `totalAmount` are required, and `vendorName` and `invoiceNumber` cannot be blank. The request replaces these six fields as a whole, so send `taxAmount` and `currency` too, or they are cleared. The response is `204 No Content`, or `404` if the document has no extracted data.
 
 3. The validator runs again on the corrected data and refreshes `warnings`. The document becomes `PROCESSED` even if a warning still applies, because a person has approved the data. If the document has a `callbackUrl`, a second webhook is sent with the corrected `result` (see [Webhooks](#webhooks)).
 
