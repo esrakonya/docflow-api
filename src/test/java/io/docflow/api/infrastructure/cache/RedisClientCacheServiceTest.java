@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -126,5 +128,29 @@ public class RedisClientCacheServiceTest {
         Optional<ApiClientDto> result = cacheService.getClientByApiKey(rawKey);
 
         assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void evictionInsideTransactionWaitsForCommit() {
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            cacheService.evictCacheByHash("hash123");
+
+            verify(redisTemplate, never()).delete(anyString());
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+
+            verify(redisTemplate).delete("api_keyhash123");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void evictionOutsideTransactionHappensImmediately() {
+        cacheService.evictCacheByHash("hash123");
+
+        verify(redisTemplate).delete("api_keyhash123");
     }
 }
