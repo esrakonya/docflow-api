@@ -105,7 +105,7 @@ Open `.env` and set at least one AI key (`ANTHROPIC_API_KEY` or `GEMINI_API_KEY`
 docker compose up -d --build
 ```
 
-The first build downloads all Maven dependencies and can take a few minutes. The app waits for Postgres to be healthy before it starts.
+The first build downloads all Maven dependencies and can take a few minutes. Later builds reuse the downloaded dependencies and finish in seconds. The app waits for Postgres to be healthy before it starts.
 
 | Service     | Port |
 |-------------|------|
