@@ -132,7 +132,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/dashboard/login
 
 You should see `200`. To follow the logs: `docker compose logs -f app`.
 
-Health check (public, for Docker/load balancers): `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+Health check (public, for Docker/load balancers): `curl http://localhost:8080/actuator/health` returns `{"status":"UP"}`. The Docker image uses this endpoint as its `HEALTHCHECK`, so `docker ps` shows the app as `healthy` or `unhealthy` (for example, when Redis or Postgres is down). Docker only reports the status; restarting an unhealthy container is up to your orchestrator.
 
 Swagger UI (`http://localhost:8080/swagger-ui/index.html`) opens after logging in as admin. Use **Authorize** to try requests: `ApiKeyAuth` for client endpoints, `BearerAuth` (a JWT from `POST /api/v1/auth/login`) for admin endpoints. Other actuator endpoints are restricted to admins.
 
