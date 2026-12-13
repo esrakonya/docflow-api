@@ -48,27 +48,18 @@ class DocumentCorrectionEndpointTest extends BaseIntegrationTest {
     void correctionByDocumentId_marksDocumentProcessed() throws Exception {
         Document document = saveDocumentNeedingReview();
 
-        // TODO 1: PUT /api/v1/admin/documents/{documentId}/correction isteği at ve 204 bekle.
-        //         - Adres: "/api/v1/admin/documents/" + document.getId() + "/correction"
-        //         - Header: .header("Authorization", "Bearer " + adminToken())
-        //         - Gövde:  .contentType(MediaType.APPLICATION_JSON).content(CORRECTION_JSON)
-        //         - Beklenti: status().isNoContent()
-        //         İpucu: mockMvc.perform(put(...).header(...).contentType(...).content(...)).andExpect(...)
         mockMvc.perform(put("/api/v1/admin/documents/" + document.getId() + "/correction")
                 .header("Authorization", "Bearer " + adminToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(CORRECTION_JSON))
                 .andExpect(status().isNoContent());
 
-        // TODO 2: Belgenin durumunun PROCESSED olduğunu doğrula (dünkü testteki gibi).
         DocumentStatus status = documentRepository.findById(document.getId()).orElseThrow().getStatus();
         assertThat(status).isEqualTo(DocumentStatus.PROCESSED);
     }
 
     @Test
     void correctionForUnknownDocument_returns404() throws Exception {
-        // TODO 3: Rastgele bir belge id'siyle (UUID.randomUUID()) aynı isteği at ve 404 bekle.
-        //         İpucu: status().isNotFound()
         mockMvc.perform(put("/api/v1/admin/documents/" + UUID.randomUUID() + "/correction")
                         .header("Authorization", "Bearer " + adminToken())
                         .contentType(MediaType.APPLICATION_JSON)
