@@ -87,15 +87,21 @@ public class S3StorageService implements StorageService {
         int deletedCount = 0;
 
         try {
-            ListObjectsV2Response listResponse = s3Client.listObjectsV2(r -> r.bucket(bucketName));
+            String continuationToken = null;
+            do {
+                String token = continuationToken;
+                ListObjectsV2Response page = s3Client.listObjectsV2(r -> r.bucket(bucketName).continuationToken(token));
 
-            for (S3Object s3Object : listResponse.contents()) {
-                if (s3Object.lastModified().isBefore(threshold)) {
-                    s3Client.deleteObject(r -> r.bucket(bucketName).key(s3Object.key()));
-                    deletedCount++;
-                    log.debug("Deleted old S3 object: {}", s3Object.key());
+                for (S3Object s3Object : page.contents()) {
+                    if (s3Object.lastModified().isBefore(threshold)) {
+                        s3Client.deleteObject(r -> r.bucket(bucketName).key(s3Object.key()));
+                        deletedCount++;
+                        log.debug("Deleted old S3 object: {}", s3Object.key());
+                    }
                 }
-            }
+
+                continuationToken = Boolean.TRUE.equals(page.isTruncated()) ? page.nextContinuationToken() : null;
+            } while (continuationToken != null);
             log.info("S3/MinIO cleanup finished. Total deleted objects: {}", deletedCount);
         } catch (Exception e) {
             log.error("Error occurred during MinIO cleanup", e);

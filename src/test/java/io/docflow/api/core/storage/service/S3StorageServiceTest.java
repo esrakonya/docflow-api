@@ -93,4 +93,35 @@ class S3StorageServiceTest {
         assertThat(deletedCount).isEqualTo(1);
         verify(s3Client, times(1)).deleteObject(any(Consumer.class));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void cleanup_followsPaginationAcrossAllPages() {
+        Instant old = Instant.now().minus(40, ChronoUnit.DAYS);
+        S3Object oldOnPage1 = S3Object.builder().key("old-1.pdf").lastModified(old).build();
+        S3Object oldOnPage2 = S3Object.builder().key("old-2.pdf").lastModified(old).build();
+
+        ListObjectsV2Response page1 = ListObjectsV2Response.builder()
+                .contents(List.of(oldOnPage1))
+                .isTruncated(true)
+                .nextContinuationToken("page-2")
+                .build();
+        ListObjectsV2Response page2 = ListObjectsV2Response.builder()
+                .contents(List.of(oldOnPage2))
+                .isTruncated(false)
+                .build();
+
+        when(s3Client.listObjectsV2(any(Consumer.class))).thenReturn(page1, page2);
+
+        int deletedCount = service.cleanup(30);
+
+        assertThat(deletedCount).isEqualTo(2);
+
+        ArgumentCaptor<Consumer<ListObjectsV2Request.Builder>> requests = ArgumentCaptor.forClass(Consumer.class);
+        verify(s3Client, times(2)).listObjectsV2(requests.capture());
+
+        ListObjectsV2Request.Builder secondRequest = ListObjectsV2Request.builder();
+        requests.getAllValues().get(1).accept(secondRequest);
+        assertThat(secondRequest.build().continuationToken()).isEqualTo("page-2");
+    }
 }
