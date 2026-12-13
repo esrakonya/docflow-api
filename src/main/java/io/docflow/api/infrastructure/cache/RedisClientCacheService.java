@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Duration;
 import java.util.List;
@@ -68,14 +70,17 @@ public class RedisClientCacheService implements ClientCacheService {
 
     @Override
     public void evictClientCache(String apiKey) {
-        redisTemplate.delete(CACHE_KEY_PREFIX + HashUtils.sha256(apiKey));
+        String cacheKey = CACHE_KEY_PREFIX + HashUtils.sha256(apiKey);
+        runAfterCommit(() -> redisTemplate.delete(cacheKey));
     }
 
     @Override
     public void evictCacheByHash(String apiKeyHash) {
         String cacheKey = CACHE_KEY_PREFIX + apiKeyHash;
-        redisTemplate.delete(cacheKey);
-        log.info("Cache evicted for API Key Hash: {}", apiKeyHash);
+        runAfterCommit(() -> {
+            redisTemplate.delete(cacheKey);
+            log.info("Cache evicted for API Key Hash: {}", apiKeyHash);
+        });
     }
 
     @Override
@@ -87,6 +92,23 @@ public class RedisClientCacheService implements ClientCacheService {
         }
 
         log.info("Evicted cache for all {} active key(s) of client {}", keys.size(), clientId);
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    action.run();
+                } catch (Exception e) {
+                    log.warn("Cache eviction after commit failed: {}", e.getMessage());
+                }
+            }
+        });
     }
 
     private ApiClientDto mapToDto(ApiKey apiKey) {
