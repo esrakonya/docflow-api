@@ -18,8 +18,6 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        log.info("Login attempt for user: {}", username);
-
         return adminUserRepository.findByUserName(username)
                 .map(admin -> {
                     log.info("User found in DB {}. Role: {}", admin.getUserName(), admin.getRole());
@@ -30,8 +28,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                             .build();
                 })
                 .orElseThrow(() -> {
-                    log.error("User NOT FOUND in DB: {}", username);
-                    return new UsernameNotFoundException("Admin user not found: " + username);
+                    log.warn("Admin login failed: unknown username");
+                    return new UsernameNotFoundException("Admin user not found");
                 });
     }
 }

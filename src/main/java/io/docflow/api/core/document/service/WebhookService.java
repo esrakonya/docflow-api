@@ -139,7 +139,7 @@ public class WebhookService {
 
             return Optional.of(addresses[0]);
         } catch (Exception e) {
-            log.error("DNS Resolution failed for host: {}", host);
+            log.warn("DNS Resolution failed for host: {}", host);
             return Optional.empty();
         }
     }
