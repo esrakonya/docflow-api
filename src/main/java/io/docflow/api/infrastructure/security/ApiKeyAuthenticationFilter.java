@@ -1,15 +1,16 @@
 package io.docflow.api.infrastructure.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.core.client.service.ClientCacheService;
+import io.docflow.api.infrastructure.exception.ErrorResponse;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.task.TaskExecutionProperties;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +23,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private static final  long EXPIRY_WARNING_THRESHOLD_DAYS = 7;
 
     private final ClientCacheService clientCacheService;
+    private final ObjectMapper objectMapper;
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         if (SecurityContextHolder.getContext().getAuthentication() != null) {
@@ -49,9 +52,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
                 var clientDtoOpt = clientCacheService.getClientByApiKey(apiKey);
 
                 if (clientDtoOpt.isEmpty()) {
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    response.getWriter().write("{\"error\": \"Invalid API Key\"}");
+                    writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "INVALID_API_KEY", "Invalid API Key");
                     return;
                 }
 
@@ -59,8 +60,7 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
                 if (clientDto.getStatus() != ClientStatus.ACTIVE) {
                     log.warn("Access denied for client '{}' with status: {}", clientDto.getCompanyName(), clientDto.getStatus());
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.getWriter().write("{\"error\": \"API Key is " + clientDto.getStatus().name() + "\"}");
+                    writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "CLIENT_NOT_ACTIVE", "API Key is " + clientDto.getStatus().name());
                     return;
                 }
 
@@ -76,15 +76,11 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
                 log.debug("Client authenticated successfully via API Key: {}", clientDto.getCompanyName());
 
             } catch (BadCredentialsException ex) {
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.getWriter().write("{\"error\": \"" + ex.getMessage() + "\"}");
+                writeError(response, HttpServletResponse.SC_UNAUTHORIZED, "INVALID_API_KEY", "Invalid API Key");
                 return;
             } catch (Exception ex) {
                 log.error("Authentication filter critical error: ", ex);
-                response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                response.getWriter().write("{\"error\": \"Internal authentication error\"}");
+                writeError(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", "Internal authentication error");
                 return;
             }
         }
@@ -103,5 +99,12 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             response.setHeader("X-API-Key-Expires-Soon", "true");
             response.setHeader("X-API-Key-Expires-At", expiresAt.toString());
         }
+    }
+
+    private void writeError(HttpServletResponse response, int status, String code, String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        ErrorResponse body = new ErrorResponse(code, message, OffsetDateTime.now(), List.of());
+        objectMapper.writeValue(response.getWriter(), body);
     }
 }
