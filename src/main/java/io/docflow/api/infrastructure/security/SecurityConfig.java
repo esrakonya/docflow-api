@@ -3,6 +3,7 @@ package io.docflow.api.infrastructure.security;
 import io.docflow.api.core.admin.service.LoginAttemptService;
 import io.docflow.api.core.client.service.ClientService;
 import io.docflow.api.web.dashboard.DashboardSessionRefreshFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
@@ -36,6 +37,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final LoginAttemptService loginAttemptService;
     private final ClientService clientService;
+    private final SecurityErrorWriter securityErrorWriter;
 
 
     @Bean
@@ -67,6 +69,9 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, authException) ->
+                        securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                "AUTHENTICATION_REQUIRED", "Missing API key. Send it in the X-API-KEY header.")))
                 .build();
     }
 
@@ -122,6 +127,9 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, authException) ->
+                        securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                "AUTHENTICATION_REQUIRED", "Missing token. Send it in the Authorization header as: Bearer <token>")))
                 .build();
     }
 
