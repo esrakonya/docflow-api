@@ -32,6 +32,6 @@ class CustomUserDetailsServiceTest {
 
         assertThat(ex.getMessage()).doesNotContain(typedByMistake);
         assertThat(output).doesNotContain(typedByMistake);
-        assertThat(output).doesNotContain("ERROR");
+        assertThat(output).containsPattern("WARN.*Admin login failed: unknown username");
     }
 }
