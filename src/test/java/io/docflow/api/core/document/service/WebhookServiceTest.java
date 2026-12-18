@@ -151,6 +151,7 @@ public class WebhookServiceTest {
                     () -> webhookService.validateCallbackUrl("https://no-such-host.invalid/hook"));
         }
 
-        assertThat(output).doesNotContain("ERROR");
+        assertThat(output).containsPattern("WARN.*DNS Resolution failed for host: no-such-host.invalid");
+        assertThat(output).doesNotContainPattern("ERROR.*DNS Resolution failed");
     }
 }
