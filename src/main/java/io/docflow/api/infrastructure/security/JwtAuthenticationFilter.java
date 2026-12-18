@@ -8,8 +8,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +22,7 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final SecurityErrorWriter errorWriter;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -51,28 +50,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (ExpiredJwtException e) {
-            handleException(response, "Token has expired", HttpStatus.UNAUTHORIZED);
+            errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "TOKEN_EXPIRED", "Token has expired");
             return;
         } catch (MalformedJwtException e) {
-            handleException(response, "Invalid token format", HttpStatus.UNAUTHORIZED);
+            errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "INVALID_TOKEN", "Invalid token format");
             return;
         } catch (SignatureException e) {
-            handleException(response, "Invalid token signature", HttpStatus.UNAUTHORIZED);
+            errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "INVALID_TOKEN", "Invalid token signature");
             return;
         } catch (Exception e) {
-            handleException(response, "Authentication failed", HttpStatus.UNAUTHORIZED);
+            errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "INVALID_TOKEN", "Authentication failed");
             return;
         }
 
         filterChain.doFilter(request, response);
-    }
-
-    private void handleException(HttpServletResponse response, String message, HttpStatus status) throws IOException {
-        response.setStatus(status.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-
-        String jsonResponse = String.format("{\"error\": \"%s\", \"status\": %d}", message, status.value());
-
-        response.getWriter().write(jsonResponse);
     }
 }
