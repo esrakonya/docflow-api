@@ -8,9 +8,11 @@ import io.docflow.api.core.billing.repository.PlanRepository;
 import io.docflow.api.core.client.repository.ApiClientRepository;
 import io.docflow.api.core.client.repository.UsageRecordRepository;
 import io.docflow.api.core.client.service.ClientCacheService;
+import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.service.RateLimitingService;
 import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.storage.service.StorageService;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
@@ -25,6 +27,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import software.amazon.awssdk.services.s3.S3Client;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -45,6 +50,13 @@ public abstract class BaseIntegrationTest {
     @MockitoBean protected RateLimitingService rateLimitingService;
     @MockitoBean protected S3Client s3Client;
     @MockitoBean protected StorageService storageService;
+
+    // The real service returns the client's remaining requests; a bare mock would
+    // return null and the upload endpoints could not build their headers.
+    @BeforeEach
+    void allowRequestsByDefault() {
+        when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(10, 9, 60));
+    }
 
     protected Plan getTestPlan(String planName) {
         return planRepository.findByName(planName)

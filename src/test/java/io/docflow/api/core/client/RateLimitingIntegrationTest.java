@@ -4,6 +4,7 @@ import io.docflow.api.BaseIntegrationTest;
 import io.docflow.api.core.billing.entity.Plan;
 import io.docflow.api.core.billing.entity.PlanTier;
 import io.docflow.api.core.client.dto.ApiClientDto;
+import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.infrastructure.exception.RateLimitExceededException;
@@ -15,11 +16,13 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -55,11 +58,11 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
                         .build()));
 
 
-        doNothing()
-                .doNothing()
-                .doNothing()
-                .doThrow(new RateLimitExceededException("Rate limit exceeded"))
-                .when(rateLimitingService).checkRateLimit(any(ApiClientDto.class));
+        when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
+                .thenReturn(new RateLimitStatus(10, 2, 42))
+                .thenReturn(new RateLimitStatus(10, 1, 41))
+                .thenReturn(new RateLimitStatus(10, 0, 40))
+                .thenThrow(new RateLimitExceededException("Rate limit exceeded", new RateLimitStatus(10, 0, 39)));
 
         byte[] pdfBytes = "%PDF-1.5\n%test".getBytes();
 
@@ -81,6 +84,49 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(multipart("/api/v1/documents/upload")
                 .file(file)
                 .header("X-API-KEY", rawKey))
-                .andExpect(status().isTooManyRequests());
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"))
+                .andExpect(header().string("Retry-After", "39"))
+                .andExpect(header().string("X-RateLimit-Limit", "10"))
+                .andExpect(header().string("X-RateLimit-Remaining", "0"))
+                .andExpect(header().string("X-RateLimit-Reset", "39"));
+    }
+
+    @Test
+    @DisplayName("A successful upload tells the client its per-minute limit, what is left and when it resets")
+    void successfulUploadReturnsRateLimitHeaders() throws Exception {
+        String rawKey = "limit-headers-key-" + UUID.randomUUID();
+        Plan freePlan = getFreePlan();
+        when(storageService.store(any())).thenReturn("uploads/test-path.pdf");
+
+        ApiClient client = apiClientRepository.save(ApiClient.builder()
+                .companyName("Header Test Co")
+                .status(ClientStatus.ACTIVE)
+                .plan(freePlan)
+                .build());
+
+        when(clientCacheService.getClientByApiKey(rawKey))
+                .thenReturn(Optional.of(ApiClientDto.builder()
+                        .id(client.getId())
+                        .companyName(client.getCompanyName())
+                        .status(ClientStatus.ACTIVE)
+                        .monthlyQuota(freePlan.getMonthlyQuota())
+                        .planName(PlanTier.FREE)
+                        .rateLimitPerMin(freePlan.getRateLimitPerMin())
+                        .build()));
+        when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
+                .thenReturn(new RateLimitStatus(10, 7, 42));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, "%PDF-1.5\n%test".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/documents/upload")
+                        .file(file)
+                        .header("X-API-KEY", rawKey))
+                .andExpect(status().isAccepted())
+                .andExpect(header().string("X-RateLimit-Limit", "10"))
+                .andExpect(header().string("X-RateLimit-Remaining", "7"))
+                .andExpect(header().string("X-RateLimit-Reset", "42"))
+                .andExpect(header().doesNotExist("Retry-After"));
     }
 }

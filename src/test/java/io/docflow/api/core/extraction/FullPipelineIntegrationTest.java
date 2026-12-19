@@ -83,7 +83,6 @@ class FullPipelineIntegrationTest extends BaseIntegrationTest {
                         .rateLimitPerMin(60)
                         .build()));
 
-        doNothing().when(rateLimitingService).checkRateLimit(any());
 
         ExtractedInvoiceData mockResult = new ExtractedInvoiceData(
                 "Mock Store", "M-123", LocalDate.now(), LocalDate.now().plusDays(10),

@@ -1,6 +1,9 @@
 package io.docflow.api.infrastructure.exception;
 
+import io.docflow.api.core.client.dto.RateLimitStatus;
+import io.docflow.api.infrastructure.util.RateLimitHeaders;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -76,8 +79,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(RateLimitExceededException.class)
     public ResponseEntity<ErrorResponse> handleRateLimit(RateLimitExceededException ex) {
-        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
+        ResponseEntity<ErrorResponse> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
                 ex.getMessage(), List.of("Too many requests in a short period."));
+
+        RateLimitStatus status = ex.getStatus();
+        if (status == null) {
+            return response;
+        }
+
+        HttpHeaders headers = RateLimitHeaders.of(status);
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(status.resetSeconds()));
+        return ResponseEntity.status(response.getStatusCode()).headers(headers).body(response.getBody());
     }
 
     @ExceptionHandler(RateLimitUnavailableException.class)
