@@ -273,7 +273,15 @@ Response headers show your **monthly** document quota (it resets on the 1st of e
 X-Quota-Limit: 100
 X-Quota-Remaining: 97
 ```
-These are not per-minute values. The per-minute rate limit is enforced separately and returns `429 Too Many Requests` when exceeded.
+The same response also shows your **per-minute** rate limit (FREE: 5, PRO: 60, ENTERPRISE: 500 uploads per minute):
+```
+X-RateLimit-Limit: 5
+X-RateLimit-Remaining: 4
+X-RateLimit-Reset: 42
+```
+`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. Only the two upload endpoints are rate limited.
+
+When the limit is used up, the upload is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header giving the seconds to wait. Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
 
 ### Batch upload
 
@@ -380,7 +388,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 413 | `FILE_TOO_LARGE` | The upload is over the size limit (10 MB per file, 50 MB per request) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The `Content-Type` header is not accepted by this endpoint |
 | 429 | `QUOTA_EXCEEDED` | The monthly document quota of your plan is used up |
-| 429 | `RATE_LIMIT_EXCEEDED` | Too many requests in a short period, or too many failed admin login attempts |
+| 429 | `RATE_LIMIT_EXCEEDED` | Too many uploads in a minute (with `Retry-After`, see [Uploading a document](#uploading-a-document)), or too many failed admin login attempts |
 | 500 | `INTERNAL_SERVER_ERROR` | An unexpected error on the server; it is logged with the full stack trace |
 | 500 | `STORAGE_ERROR` | The file could not be stored or read |
 | 500 | `SECURITY_ERROR` | A cryptographic operation, such as hashing, failed |

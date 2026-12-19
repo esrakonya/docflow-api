@@ -53,8 +53,10 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isAccepted())
                 .andExpect(header().string("X-Quota-Limit", "5"))
                 .andExpect(header().string("X-Quota-Remaining", "4"))
-                .andExpect(header().doesNotExist("X-RateLimit-Limit"))
-                .andExpect(header().doesNotExist("X-RateLimit-Remaining"));
+                // X-RateLimit-* must carry the per-minute limit (10 from BaseIntegrationTest),
+                // never the monthly quota (5) it was once confused with.
+                .andExpect(header().string("X-RateLimit-Limit", "10"))
+                .andExpect(header().string("X-RateLimit-Remaining", "9"));
 
         assertEquals(1, usageFor(client.client()).orElseThrow().getRequestCount());
         assertEquals(initialDocumentCount + 1, documentRepository.count());

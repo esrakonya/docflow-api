@@ -1,6 +1,7 @@
 package io.docflow.api.core.client.service;
 
 import io.docflow.api.core.client.dto.ApiClientDto;
+import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.infrastructure.exception.RateLimitExceededException;
 import io.docflow.api.infrastructure.exception.RateLimitUnavailableException;
@@ -17,7 +18,8 @@ import org.springframework.data.redis.core.script.RedisScript;
 import java.util.List;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
@@ -45,17 +47,24 @@ class RateLimitingServiceTest {
     }
 
     @Test
-    void underLimit_doesNotThrow() {
-        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(3L);
+    void underLimit_returnsLimitRemainingAndReset() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(3L, 42L));
 
-        assertThatCode(() -> service.checkRateLimit(client))
-                .doesNotThrowAnyException();
+        RateLimitStatus status = service.checkRateLimit(client);
 
+        assertThat(status).isEqualTo(new RateLimitStatus(5, 2, 42));
+    }
+
+    @Test
+    void lastAllowedRequest_hasZeroRemaining() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(5L, 42L));
+
+        assertThat(service.checkRateLimit(client).remaining()).isZero();
     }
 
     @Test
     void checkRateLimit_sendsKeyAndTtlToScript() {
-        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(1L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(1L, 60L));
 
         service.checkRateLimit(client);
 
@@ -65,10 +74,20 @@ class RateLimitingServiceTest {
 
     @Test
     void overLimit_throwsRateLimitExceeded_notUnavailable() {
-        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(6L);
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(6L, 42L));
 
         assertThatThrownBy(() -> service.checkRateLimit(client))
                 .isInstanceOf(RateLimitExceededException.class);
+    }
+
+    @Test
+    void overLimit_exceptionCarriesStatusForRetryAfter() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(6L, 42L));
+
+        RateLimitExceededException ex = catchThrowableOfType(RateLimitExceededException.class,
+                () -> service.checkRateLimit(client));
+
+        assertThat(ex.getStatus()).isEqualTo(new RateLimitStatus(5, 0, 42));
     }
 
     @Test
