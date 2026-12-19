@@ -13,6 +13,7 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 - [Environment Variables](#environment-variables)
 - [Authentication](#authentication)
 - [API Usage](#api-usage)
+- [Error Responses](#error-responses)
 - [Client Dashboard](#client-dashboard)
 - [Billing](#billing)
 - [Admin Panel](#admin-panel)
@@ -340,6 +341,52 @@ curl http://localhost:8080/api/v1/me/usage \
 
 - Formats: `image/png`, `image/jpeg`, `application/pdf` (detected from file content via Apache Tika, not just the extension)
 - Max file size: 10 MB per file, 50 MB per request (enforced both by Spring's multipart limits and by the application's own validation)
+
+## Error Responses
+
+Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes from authentication, validation or the application itself:
+
+```json
+{
+  "code": "QUOTA_EXCEEDED",
+  "message": "Monthly quota exceeded for your current plan.",
+  "timestamp": "2026-12-18T14:03:12.481237Z",
+  "details": ["Please upgrade your plan for higher limits."]
+}
+```
+
+- `code`: a fixed identifier for the kind of error. **Branch on this in your client code.** Codes are part of the API contract and will not change.
+- `message`: a human-readable explanation. Show it or log it, but don't parse it: the wording may be improved at any time.
+- `timestamp`: when the error happened, in ISO-8601 UTC.
+- `details`: extra information, for example one entry per invalid field for `VALIDATION_FAILED`. It is an empty list when there is nothing to add, never `null`.
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | The request is understood but not allowed, for example an empty file or an unsupported file type |
+| 400 | `VALIDATION_FAILED` | One or more fields in the JSON body are invalid; `details` lists them |
+| 400 | `MALFORMED_REQUEST` | The body is missing or is not valid JSON |
+| 400 | `INVALID_PARAMETER` | A query or path parameter has the wrong type, for example a non-UUID document ID |
+| 400 | `MISSING_PARAMETER` | A required multipart part, such as `file`, is missing |
+| 401 | `AUTHENTICATION_REQUIRED` | No `X-API-KEY` header, or no `Authorization: Bearer` token on admin endpoints |
+| 401 | `INVALID_API_KEY` | The API key does not exist or has been revoked |
+| 401 | `CLIENT_NOT_ACTIVE` | The API key is valid but the client account is not active |
+| 401 | `TOKEN_EXPIRED` | The admin JWT has expired; log in again |
+| 401 | `INVALID_TOKEN` | The admin JWT is malformed or its signature is wrong |
+| 401 | `INVALID_CREDENTIALS` | Wrong admin username or password at `POST /api/v1/auth/login` |
+| 402 | `PAYMENT_PROCESSING_FAILED` | A billing action cannot be done, for example subscribing while a subscription is already active |
+| 404 | `RESOURCE_NOT_FOUND` | The resource does not exist or does not belong to your client |
+| 404 | `ROUTE_NOT_FOUND` | The endpoint does not exist |
+| 409 | `LAST_ACTIVE_KEY` | Revoking this key would leave the client with no active API key |
+| 413 | `FILE_TOO_LARGE` | The upload is over the size limit (10 MB per file, 50 MB per request) |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The `Content-Type` header is not accepted by this endpoint |
+| 429 | `QUOTA_EXCEEDED` | The monthly document quota of your plan is used up |
+| 429 | `RATE_LIMIT_EXCEEDED` | Too many requests in a short period, or too many failed admin login attempts |
+| 500 | `INTERNAL_SERVER_ERROR` | An unexpected error on the server; it is logged with the full stack trace |
+| 500 | `STORAGE_ERROR` | The file could not be stored or read |
+| 500 | `SECURITY_ERROR` | A cryptographic operation, such as hashing, failed |
+| 503 | `RATE_LIMIT_UNAVAILABLE` | Redis, which the rate limiter depends on, is unreachable; retry later |
+
+Errors with status 500 and 503 are server problems, not mistakes in the request. Retrying with a delay is safe for 503; for 500, check the server logs.
 
 ## Client Dashboard
 

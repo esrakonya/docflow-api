@@ -15,6 +15,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @RestControllerAdvice
@@ -149,7 +150,7 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 code,
                 message,
-                OffsetDateTime.now(),
+                OffsetDateTime.now(ZoneOffset.UTC),
                 details
         );
         return ResponseEntity.status(status).body(error);
