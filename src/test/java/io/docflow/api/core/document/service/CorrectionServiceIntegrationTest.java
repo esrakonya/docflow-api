@@ -103,6 +103,31 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void webhookAfterCorrectionCarriesTheWarningsThatStillApply() throws Exception {
+        ExtractedData data = saveDocumentNeedingReview("https://client.example/webhook");
+        UUID documentId = data.getDocument().getId();
+
+        // 110.00 still doesn't match 100.00 + 18.00.
+        ExtractionCorrectionRequest correction = new ExtractionCorrectionRequest(
+                "Test Store", "INV-1", LocalDate.of(2026, 11, 1),
+                new BigDecimal("110.00"), new BigDecimal("18.00"), "TRY");
+
+        correctionService.correctData(documentId, correction);
+
+        OutboxMessage message = outboxRepository.findAll().stream()
+                .filter(m -> m.getTopic().equals("webhook-events"))
+                .filter(m -> m.getPayload().contains(documentId.toString()))
+                .findFirst()
+                .orElseThrow();
+
+        DocumentWebhookEvent event = objectMapper.readValue(message.getPayload(), DocumentWebhookEvent.class);
+        List<String> stored = extractedDataRepository.findById(data.getId()).orElseThrow().getValidationWarnings();
+        assertThat(event.warnings())
+                .anyMatch(w -> w.contains("Mathematical inconsistency"))
+                .isEqualTo(stored);
+    }
+
+    @Test
     void correctionWithoutCallbackUrl_queuesNothing() {
         ExtractedData data = saveDocumentNeedingReview(null);
         UUID documentId = data.getDocument().getId();

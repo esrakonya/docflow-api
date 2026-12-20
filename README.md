@@ -470,8 +470,21 @@ POST {callbackUrl}
 X-DocFlow-Signature: <hmac-sha256-signature>
 Content-Type: application/json
 
-{ "documentId": "...", "status": "PROCESSED", ... }
+{
+  "documentId": "3f6c1e2a-...",
+  "status": "NEEDS_REVIEW",
+  "result": { "vendorName": "Test Store", "totalAmount": 500.00, ... },
+  "warnings": ["Mathematical inconsistency! Extracted: 500.00, Calculated: 118.00"]
+}
 ```
+
+`status` is one of:
+
+- `PROCESSED`: the data passed all checks. `warnings` is empty.
+- `NEEDS_REVIEW`: the data was extracted but failed a check; `warnings` says which. An admin can correct it, which sends a second webhook (see below).
+- `FAILED`: the document could not be processed, even after retries. `result` is `null` and `warnings` is empty. Error details are not sent, because they can contain internal information. Upload the document again, or contact the operator if it keeps failing.
+
+`result` has the same fields as in [Getting a single document's detail](#getting-a-single-documents-detail). `warnings` is always a list, never `null`.
 
 You should verify the `X-DocFlow-Signature` header using the `webhookSecret` you received at client registration. If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
 

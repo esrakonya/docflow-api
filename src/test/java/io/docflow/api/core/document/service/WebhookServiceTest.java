@@ -90,7 +90,7 @@ public class WebhookServiceTest {
     void shouldDeliverWebhookSuccessfullyWithRealTls() throws Exception {
         String host = "trusted-webhook.com";
         String secureUrl = "https://" + host + ":" + wm.getHttpsPort() + "/callback";
-        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null);
+        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null, List.of());
 
         wm.stubFor(post(urlEqualTo("/callback")).willReturn(aResponse().withStatus(200)));
 
@@ -115,7 +115,7 @@ public class WebhookServiceTest {
     @DisplayName("Error Handling: Connection failure to closed port (Network Isolation)")
     void shouldThrowExceptionOnConnectionFailure() throws Exception {
         String unreachableUrl = "https://trusted-host.com:1/webhook";
-        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null);
+        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null, List.of());
         InetAddress localIp = InetAddress.getByName("127.0.0.1");
 
         try (MockedStatic<InetAddress> mockedInet = mockStatic(InetAddress.class)) {
@@ -132,7 +132,7 @@ public class WebhookServiceTest {
     void shouldBlockUnsafeIp() throws Exception {
         String host = "malicious-host.com";
         String url = "http://" + host + "/hack";
-        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null);
+        DocumentWebhookEvent event = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null, List.of());
         InetAddress localIp = InetAddress.getByName("127.0.0.1");
 
         try (MockedStatic<InetAddress> mockedInet = mockStatic(InetAddress.class)) {

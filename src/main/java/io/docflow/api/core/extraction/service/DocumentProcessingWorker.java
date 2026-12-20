@@ -22,6 +22,7 @@ import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -33,6 +34,7 @@ public class DocumentProcessingWorker {
     private final DocumentService documentService;
     private final ProcessingAttemptRepository attemptRepository;
     private final StorageService storageService;
+    private final ExtractionResultService extractionResultService;
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
@@ -62,13 +64,14 @@ public class DocumentProcessingWorker {
 
             logAttempt(event.documentId(), "SUCCESS", null, attempt);
 
-            if (doc.getCallbackUrl() != null && !doc.getCallbackUrl().isBlank()) {
+            if (hasCallback(doc)) {
                 // Read the status again: extraction has just changed it in the database.
                 DocumentStatus finalStatus = documentService.getById(doc.getId()).getStatus();
                 DocumentWebhookEvent webhookEvent = new DocumentWebhookEvent(
                         doc.getId(),
                         finalStatus,
-                        result
+                        result,
+                        extractionResultService.findWarningsByDocumentId(doc.getId())
                 );
                 kafkaTemplate.send("webhook-events", webhookEvent);
                 log.info("Webhook event sent to queue for document: {}", event.documentId());
@@ -91,6 +94,19 @@ public class DocumentProcessingWorker {
         log.error("ALL RETRIES FAILED! Marking document as FAILED. ID: {}", event.documentId());
 
         documentService.updateStatus(event.documentId(), DocumentStatus.FAILED);
+
+        // Without this, a client waiting for the webhook would wait forever.
+        // No error details: they can contain internal information.
+        Document doc = documentService.getById(event.documentId());
+        if (hasCallback(doc)) {
+            kafkaTemplate.send("webhook-events",
+                    new DocumentWebhookEvent(doc.getId(), DocumentStatus.FAILED, null, List.of()));
+            log.info("FAILED webhook event sent to queue for document: {}", doc.getId());
+        }
+    }
+
+    private boolean hasCallback(Document doc) {
+        return doc.getCallbackUrl() != null && !doc.getCallbackUrl().isBlank();
     }
 
     private void logAttempt(UUID docId, String status, String error, int attemptNumber) {

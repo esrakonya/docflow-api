@@ -11,6 +11,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Duration;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -47,7 +48,8 @@ public class WebhookWorkerIntegrationTest extends BaseIntegrationTest {
         DocumentWebhookEvent event = new DocumentWebhookEvent(
                 document.getId(),
                 DocumentStatus.PROCESSED,
-                null
+                null,
+                List.of()
         );
 
         kafkaTemplate.send("webhook-events", event);
