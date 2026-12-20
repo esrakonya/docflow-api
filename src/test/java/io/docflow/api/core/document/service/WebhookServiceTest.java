@@ -23,6 +23,9 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
@@ -52,20 +55,33 @@ public class WebhookServiceTest {
                     .keyManagerPassword("password"))
             .build();
 
-    @BeforeAll
-    static void setupSslTrust() throws Exception {
-        Path trustStoreFile = Paths.get("src/test/resources/wiremock-keystore.jks");
+    // The pom's surefire argLine already sets these for every test class in the JVM.
+    // They are set here too so the class also works when run from an IDE without that
+    // argLine. Whatever was there before is put back afterwards: clearing the properties
+    // would remove the pom's settings for every test class that runs after this one.
+    private static final List<String> SSL_PROPERTIES = List.of(
+            "javax.net.ssl.trustStore", "javax.net.ssl.trustStorePassword", "javax.net.ssl.trustStoreType");
+    private static final Map<String, String> previousSslProperties = new HashMap<>();
 
+    @BeforeAll
+    static void setupSslTrust() {
+        SSL_PROPERTIES.forEach(name -> previousSslProperties.put(name, System.getProperty(name)));
+
+        Path trustStoreFile = Paths.get("src/test/resources/wiremock-keystore.jks");
         System.setProperty("javax.net.ssl.trustStore", trustStoreFile.toAbsolutePath().toString());
         System.setProperty("javax.net.ssl.trustStorePassword", "password");
         System.setProperty("javax.net.ssl.trustStoreType", "JKS");
     }
 
     @AfterAll
-    static void tearDown() {
-        System.clearProperty("javax.net.ssl.trustStore");
-        System.clearProperty("javax.net.ssl.trustStorePassword");
-        System.clearProperty("javax.net.ssl.trustStoreType");
+    static void restoreSslTrust() {
+        previousSslProperties.forEach((name, value) -> {
+            if (value == null) {
+                System.clearProperty(name);
+            } else {
+                System.setProperty(name, value);
+            }
+        });
     }
 
 
