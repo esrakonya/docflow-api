@@ -9,9 +9,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 /**
@@ -80,6 +81,29 @@ class AdminSeedServiceTest {
         verify(adminUserRepository).save(existing);
         assertThat(existing.getPassword()).isEqualTo("new-hash");
         assertThat(existing.getTokenVersion()).isEqualTo(4);
+    }
+
+    // ADMIN_USERNAME is the only admin: an account left from an earlier ADMIN_USERNAME
+    // must not keep working with its old password.
+    @Test
+    void removesAdminsOtherThanTheConfiguredOne() {
+        AdminUser old = AdminUser.builder().userName("admin").build();
+        when(adminUserRepository.findByUserNameNot("new-admin")).thenReturn(List.of(old));
+
+        List<String> removed = service().removeOtherAdmins("new-admin");
+
+        assertThat(removed).containsExactly("admin");
+        verify(adminUserRepository).deleteAll(List.of(old));
+    }
+
+    @Test
+    void removesNothing_whenTheConfiguredAdminIsTheOnlyOne() {
+        when(adminUserRepository.findByUserNameNot("admin")).thenReturn(List.of());
+
+        List<String> removed = service().removeOtherAdmins("admin");
+
+        assertThat(removed).isEmpty();
+        verify(adminUserRepository, never()).deleteAll(any());
     }
 
     @Test

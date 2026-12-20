@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -61,5 +62,22 @@ public class AdminSeedService {
         admin.changePassword(passwordEncoder.encode(rawPassword));
         adminUserRepository.save(admin);
         return SeedResult.PASSWORD_CHANGED;
+    }
+
+    /**
+     * Deletes every admin except {@code username}. ADMIN_USERNAME names the only admin, so
+     * an account left from an earlier value must not keep working with its old password.
+     * Its tokens and sessions stop working too, because they are checked against the
+     * admin's record on every request.
+     *
+     * @return the usernames that were removed
+     */
+    public List<String> removeOtherAdmins(String username) {
+        List<AdminUser> others = adminUserRepository.findByUserNameNot(username);
+        if (others.isEmpty()) {
+            return List.of();
+        }
+        adminUserRepository.deleteAll(others);
+        return others.stream().map(AdminUser::getUserName).toList();
     }
 }

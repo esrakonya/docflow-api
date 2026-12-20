@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
+import java.util.List;
 
 @ExtendWith(OutputCaptureExtension.class)
 class AdminUserInitializerTest {
@@ -59,6 +60,27 @@ class AdminUserInitializerTest {
                 });
 
         assertThat(output).containsPattern("WARN.*Admin password for test-admin changed from ADMIN_PASSWORD");
+    }
+
+    @Test
+    void initializer_removesOtherAdminsAndWarnsAboutEach(CapturedOutput output) {
+        contextRunner
+                .withPropertyValues(
+                        "app.admin.username=new-admin",
+                        "app.admin.password=test-password123"
+                )
+                .run(context -> {
+                    AdminSeedService adminSeedService = context.getBean(AdminSeedService.class);
+                    when(adminSeedService.seeAdmin("new-admin", "test-password123"))
+                            .thenReturn(AdminSeedService.SeedResult.CREATED);
+                    when(adminSeedService.removeOtherAdmins("new-admin")).thenReturn(List.of("admin"));
+
+                    context.getBean(AdminUserInitializer.class).run();
+
+                    verify(adminSeedService).removeOtherAdmins("new-admin");
+                });
+
+        assertThat(output).containsPattern("WARN.*Removed admin user 'admin': ADMIN_USERNAME is now 'new-admin'");
     }
 
     @Test

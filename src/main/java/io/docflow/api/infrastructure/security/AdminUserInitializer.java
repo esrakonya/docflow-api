@@ -35,5 +35,10 @@ public class AdminUserInitializer implements CommandLineRunner {
         } else if (result == AdminSeedService.SeedResult.PASSWORD_CHANGED) {
             log.warn("Admin password for {} changed from ADMIN_PASSWORD. All admin tokens issued before are revoked.", adminUsername);
         }
+
+        for (String removed : adminSeedService.removeOtherAdmins(adminUsername)) {
+            log.warn("Removed admin user '{}': ADMIN_USERNAME is now '{}'. Its tokens and sessions no longer work.",
+                    removed, adminUsername);
+        }
     }
 }
