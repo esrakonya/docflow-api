@@ -8,10 +8,8 @@ import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.extraction.entity.DocumentLineItem;
 import io.docflow.api.core.extraction.entity.ExtractedData;
 import io.docflow.api.core.extraction.repository.ExtractedDataRepository;
-import io.docflow.api.infrastructure.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 
 import java.math.BigDecimal;
@@ -38,12 +36,6 @@ class DocumentCorrectionEndpointTest extends BaseIntegrationTest {
     @Autowired
     private ExtractedDataRepository extractedDataRepository;
 
-    @Autowired
-    private JwtService jwtService;
-
-    @Value("${app.admin.username}")
-    private String adminUsername;
-
     @Test
     void correctionByDocumentId_marksDocumentProcessed() throws Exception {
         Document document = saveDocumentNeedingReview();
@@ -69,8 +61,7 @@ class DocumentCorrectionEndpointTest extends BaseIntegrationTest {
     }
 
     private String adminToken() {
-        // The same token /api/v1/auth/login issues for the admin seeded from application-test.yml.
-        return jwtService.generateToken(adminUsername);
+        return seededAdminToken();
     }
 
     private Document saveDocumentNeedingReview() {

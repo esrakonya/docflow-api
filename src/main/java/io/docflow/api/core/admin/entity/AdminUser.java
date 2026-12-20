@@ -22,4 +22,15 @@ public class AdminUser {
 
     private String role;
     private LocalDateTime createdAt;
+
+    /** Copied into every JWT issued to this admin; a token with an older number is rejected. */
+    @Column(name = "token_version", nullable = false)
+    @Builder.Default
+    private int tokenVersion = 0;
+
+    /** A new password always revokes the tokens issued with the old one. */
+    public void changePassword(String newPasswordHash) {
+        this.password = newPasswordHash;
+        this.tokenVersion++;
+    }
 }

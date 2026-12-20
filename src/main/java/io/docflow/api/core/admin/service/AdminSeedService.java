@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
  * Owns the "does an admin user exist, and if not, create one" decision.
@@ -26,27 +27,39 @@ public class AdminSeedService {
 
     public enum SeedResult {
         CREATED,
-        ALREADY_EXISTS
+        ALREADY_EXISTS,
+        PASSWORD_CHANGED
     }
 
     /**
-     * Ensures an admin user with {@code username} exists, creating one with the given
-     * (BCrypt-hashed) password if it doesn't.
-     * @return CREATED if a new admin was persisted, ALREADY_EXISTS if one was already present
-     * (in which case the given password is ignored, matching prior behavior).
-     * */
+     * Ensures an admin user with {@code username} exists and has {@code rawPassword}.
+     * The configured password is the source of truth: if it no longer matches the stored
+     * hash, the password is updated and every token issued with the old one is revoked.
+     *
+     * @return CREATED if a new admin was persisted, PASSWORD_CHANGED if an existing admin's
+     * password was updated, ALREADY_EXISTS if nothing had to change
+     */
     public SeedResult seeAdmin(String username, String rawPassword) {
-        if (adminUserRepository.findByUserName(username).isPresent()) {
+        Optional<AdminUser> existing = adminUserRepository.findByUserName(username);
+
+        if (existing.isEmpty()) {
+            AdminUser admin = AdminUser.builder()
+                    .userName(username)
+                    .password(passwordEncoder.encode(rawPassword))
+                    .role(ADMIN_ROLE)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            adminUserRepository.save(admin);
+            return SeedResult.CREATED;
+        }
+
+        AdminUser admin = existing.get();
+        if (passwordEncoder.matches(rawPassword, admin.getPassword())) {
             return SeedResult.ALREADY_EXISTS;
         }
 
-        AdminUser admin = AdminUser.builder()
-                .userName(username)
-                .password(passwordEncoder.encode(rawPassword))
-                .role(ADMIN_ROLE)
-                .createdAt(LocalDateTime.now())
-                .build();
+        admin.changePassword(passwordEncoder.encode(rawPassword));
         adminUserRepository.save(admin);
-        return SeedResult.CREATED;
+        return SeedResult.PASSWORD_CHANGED;
     }
 }

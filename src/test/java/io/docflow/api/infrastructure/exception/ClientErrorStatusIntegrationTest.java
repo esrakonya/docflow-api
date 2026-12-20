@@ -1,10 +1,7 @@
 package io.docflow.api.infrastructure.exception;
 
 import io.docflow.api.BaseIntegrationTest;
-import io.docflow.api.infrastructure.security.JwtService;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 
 import java.util.UUID;
@@ -16,16 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Mistakes in the request are the client's fault and must return 4xx, not 500.
 class ClientErrorStatusIntegrationTest extends BaseIntegrationTest {
 
-    @Autowired
-    private JwtService jwtService;
-
-    @Value("${app.admin.username}")
-    private String adminUsername;
-
     @Test
     void malformedJson_returns400() throws Exception {
         mockMvc.perform(put("/api/v1/admin/documents/" + UUID.randomUUID() + "/correction")
-                        .header("Authorization", "Bearer " + jwtService.generateToken(adminUsername))
+                        .header("Authorization", "Bearer " + seededAdminToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"vendorName\": "))
                 .andExpect(status().isBadRequest())
@@ -35,7 +26,7 @@ class ClientErrorStatusIntegrationTest extends BaseIntegrationTest {
     @Test
     void wrongContentType_returns415() throws Exception {
         mockMvc.perform(put("/api/v1/admin/documents/" + UUID.randomUUID() + "/correction")
-                        .header("Authorization", "Bearer " + jwtService.generateToken(adminUsername))
+                        .header("Authorization", "Bearer " + seededAdminToken())
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("hello"))
                 .andExpect(status().isUnsupportedMediaType())
@@ -45,7 +36,7 @@ class ClientErrorStatusIntegrationTest extends BaseIntegrationTest {
     @Test
     void invalidUuidInPath_returns400() throws Exception {
         mockMvc.perform(put("/api/v1/admin/documents/not-a-uuid/correction")
-                        .header("Authorization", "Bearer " + jwtService.generateToken(adminUsername))
+                        .header("Authorization", "Bearer " + seededAdminToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())

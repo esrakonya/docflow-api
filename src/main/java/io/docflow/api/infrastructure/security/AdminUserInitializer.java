@@ -32,6 +32,8 @@ public class AdminUserInitializer implements CommandLineRunner {
         AdminSeedService.SeedResult result = adminSeedService.seeAdmin(adminUsername, adminPassword);
         if (result == AdminSeedService.SeedResult.CREATED) {
             log.info("No admin user found. Created initial admin: {}", adminUsername);
+        } else if (result == AdminSeedService.SeedResult.PASSWORD_CHANGED) {
+            log.warn("Admin password for {} changed from ADMIN_PASSWORD. All admin tokens issued before are revoked.", adminUsername);
         }
     }
 }

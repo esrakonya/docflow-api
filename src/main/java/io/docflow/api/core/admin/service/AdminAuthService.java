@@ -30,6 +30,6 @@ public class AdminAuthService {
 
         log.info("Admin user authenticated successfully: {}", request.username());
 
-        return jwtService.generateToken(admin.getUserName());
+        return jwtService.generateToken(admin);
     }
 }
