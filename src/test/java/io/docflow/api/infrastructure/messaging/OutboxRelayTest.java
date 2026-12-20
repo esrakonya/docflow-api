@@ -87,7 +87,7 @@ public class OutboxRelayTest {
 
         DocumentUploadedEvent mockEvent = new DocumentUploadedEvent(UUID.randomUUID(), "path", "type");
         when(objectMapper.readValue(anyString(), eq(DocumentUploadedEvent.class))).thenReturn(mockEvent);
-        when(objectMapper.readValue(anyString(), eq(DocumentWebhookEvent.class))).thenReturn(new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null));
+        when(objectMapper.readValue(anyString(), eq(DocumentWebhookEvent.class))).thenReturn(new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null, List.of()));
 
         CompletableFuture<SendResult<String, Object>> successFuture = CompletableFuture.completedFuture(null);
         when(kafkaTemplate.send(anyString(), any())).thenAnswer(invocation -> {
@@ -153,7 +153,7 @@ public class OutboxRelayTest {
 
         when(outboxRepository.findTop100PendingMessages()).thenReturn(List.of(message));
 
-        DocumentWebhookEvent webhookEvent = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null);
+        DocumentWebhookEvent webhookEvent = new DocumentWebhookEvent(UUID.randomUUID(), DocumentStatus.PROCESSED, null, List.of());
         when(objectMapper.readValue(anyString(), eq(DocumentWebhookEvent.class))).thenReturn(webhookEvent);
 
         CompletableFuture<SendResult<String, Object>> future = CompletableFuture.completedFuture(null);

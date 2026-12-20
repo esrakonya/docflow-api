@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -50,19 +51,19 @@ public class CorrectionService {
 
         repository.save(data);
         documentService.markAsProcessed(data.getDocument().getId(), OffsetDateTime.now());
-        queueWebhook(data.getDocument(), corrected);
+        queueWebhook(data.getDocument(), corrected, validation.warnings());
 
         log.info("Corrected extraction for document {}. Version is now: {}", documentId, data.getVersion());
     }
 
     // Written to the outbox in the same transaction, so the client is only notified
     // if the correction is actually committed.
-    private void queueWebhook(Document document, ExtractedInvoiceData corrected) {
+    private void queueWebhook(Document document, ExtractedInvoiceData corrected, List<String> warnings) {
         if (document.getCallbackUrl() == null || document.getCallbackUrl().isBlank()) {
             return;
         }
 
-        DocumentWebhookEvent event = new DocumentWebhookEvent(document.getId(), DocumentStatus.PROCESSED, corrected);
+        DocumentWebhookEvent event = new DocumentWebhookEvent(document.getId(), DocumentStatus.PROCESSED, corrected, warnings);
 
         try {
             outboxRepository.save(OutboxMessage.builder()
