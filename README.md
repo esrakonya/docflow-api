@@ -157,7 +157,7 @@ docker compose up -d postgres kafka redis minio zipkin
 | `SPRING_DATA_REDIS_HOST` | Yes | — | Redis host |
 | `SPRING_DATA_REDIS_PORT` | Yes | — | Redis port |
 | `JWT_SECRET` | Yes | — | Base64 secret used to sign admin JWTs (at least 32 bytes) |
-| `ADMIN_USERNAME` | Yes | — | Username seeded for the admin panel / admin API on first startup |
+| `ADMIN_USERNAME` | Yes | — | Username of the one admin user, for the admin panel and the admin API. Checked on every startup: if it changes, the old admin user is removed (see [Admin Panel](#admin-panel)) |
 | `ADMIN_PASSWORD` | Yes | — | Password for that admin user. Checked on every startup: change it and restart to change the admin password, which also revokes every admin JWT and ends every admin panel session (see [Admin Panel](#admin-panel)) |
 | `AI_PROVIDER` | Yes | — | `anthropic` or `google` |
 | `ANTHROPIC_API_KEY` | Yes, if `AI_PROVIDER=anthropic` | — | Anthropic Claude API key |
@@ -446,6 +446,8 @@ The token is valid for 24 hours. On every request it is checked against the admi
 - the admin user no longer exists.
 
 **Changing the admin password.** Set a new `ADMIN_PASSWORD` and restart the application. On startup, the configured password is compared with the stored one. If they differ, the stored password is replaced, every admin JWT issued before is revoked, and the log shows `Admin password for <username> changed from ADMIN_PASSWORD`. Admin panel sessions already open in a browser end too: their next page load goes to the login page with "Your session ended because the admin password was changed". The same happens to sessions of an admin user that no longer exists.
+
+**Changing the admin username.** There is one admin user, and `ADMIN_USERNAME` names it. Set a new `ADMIN_USERNAME` and restart: the new admin user is created with `ADMIN_PASSWORD`, and every other admin user is removed, so the old name and password stop working. Their tokens and browser sessions end too. The log shows `Removed admin user '<old name>': ADMIN_USERNAME is now '<new name>'`. Admin users added to the database by hand are removed the same way.
 
 If a token may have leaked, changing the password is how you cancel it. Changing `JWT_SECRET` also cancels every token, but it affects all admins at once and needs the new secret on every instance.
 
