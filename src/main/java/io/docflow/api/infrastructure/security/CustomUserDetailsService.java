@@ -3,7 +3,6 @@ package io.docflow.api.infrastructure.security;
 import io.docflow.api.core.admin.repository.AdminUserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -21,11 +20,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         return adminUserRepository.findByUserName(username)
                 .map(admin -> {
                     log.info("User found in DB {}. Role: {}", admin.getUserName(), admin.getRole());
-                    return User.builder()
-                            .username(admin.getUserName())
-                            .password(admin.getPassword())
-                            .authorities(admin.getRole())
-                            .build();
+                    return AdminUserDetails.from(admin);
                 })
                 .orElseThrow(() -> {
                     log.warn("Admin login failed: unknown username");

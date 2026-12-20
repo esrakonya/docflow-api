@@ -6,21 +6,18 @@ import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.core.document.entity.Document;
 import io.docflow.api.core.document.entity.DocumentStatus;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 class AdminDashboardStatusFilterTest extends BaseIntegrationTest {
 
-    @Value("${app.admin.username}") private String adminUsername;
 
     @Test
     void statusFilterShowsOnlyMatchingDocuments() throws Exception {
@@ -30,7 +27,7 @@ class AdminDashboardStatusFilterTest extends BaseIntegrationTest {
         saveDocument(processedFile, DocumentStatus.PROCESSED);
 
         mockMvc.perform(get("/admin/dashboard").param("status", "NEEDS_REVIEW")
-                .with(user(adminUsername).roles("ADMIN")))
+                .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(reviewFile)))
                 .andExpect(content().string(not(containsString(processedFile))));
@@ -44,7 +41,7 @@ class AdminDashboardStatusFilterTest extends BaseIntegrationTest {
         saveDocument(processedFile, DocumentStatus.PROCESSED);
 
         mockMvc.perform(get("/admin/dashboard")
-                        .with(user(adminUsername).roles("ADMIN")))
+                        .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(reviewFile)))
                 .andExpect(content().string(containsString(processedFile)));
@@ -54,7 +51,7 @@ class AdminDashboardStatusFilterTest extends BaseIntegrationTest {
     void paginationKeepsStatusFilter() throws Exception {
         saveDocument("review-" + UUID.randomUUID() + ".png", DocumentStatus.NEEDS_REVIEW);
         mockMvc.perform(get("/admin/dashboard").param("status", "NEEDS_REVIEW")
-                .with(user(adminUsername).roles("ADMIN")))
+                .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("page=1&amp;status=NEEDS_REVIEW")));
     }

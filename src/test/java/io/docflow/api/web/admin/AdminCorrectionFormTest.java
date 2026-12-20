@@ -10,7 +10,6 @@ import io.docflow.api.core.extraction.entity.ExtractedData;
 import io.docflow.api.core.extraction.repository.ExtractedDataRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -21,7 +20,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -32,14 +30,13 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
 
     @Autowired
     private ExtractedDataRepository extractedDataRepository;
-    @Value("${app.admin.username}") private String adminUsername;
 
     @Test
     void detailPageShowsPrefilledCorrectionForm() throws Exception {
         Document document = saveDocumentNeedingReview();
 
         mockMvc.perform(get("/admin/dashboard/document/" + document.getId())
-                        .with(user(adminUsername).roles("ADMIN")))
+                        .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"vendorName\"")))
                 .andExpect(content().string(containsString("value=\"Test Store\"")));
@@ -57,7 +54,7 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
                         .param("taxAmount", "18.00")
                         .param("currency", "TRY")
                         .with(csrf())
-                        .with(user(adminUsername).roles("ADMIN")))
+                        .with(seededAdminSession()))
                 .andExpect(redirectedUrl("/admin/dashboard/document/" + document.getId()));
 
         ExtractedData saved = extractedDataRepository.findByDocumentId(document.getId()).orElseThrow();
@@ -72,7 +69,7 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
 
         mockMvc.perform(post("/admin/dashboard/document/" + document.getId() + "/correction")
                         .param("vendorName", "Attacker Inc")
-                        .with(user(adminUsername).roles("ADMIN")))
+                        .with(seededAdminSession()))
                 .andExpect(status().isForbidden());
 
         ExtractedData unchanged = extractedDataRepository.findByDocumentId(document.getId()).orElseThrow();
@@ -91,7 +88,7 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
                         .param("taxAmount", "18.00")
                         .param("currency", "TRY")
                         .with(csrf())
-                        .with(user(adminUsername).roles("ADMIN")))
+                        .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("are required")));
 
