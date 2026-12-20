@@ -1,6 +1,7 @@
 package io.docflow.api.core.client.service;
 
 import io.docflow.api.core.client.dto.ApiClientDto;
+import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.entity.ClientStatus;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -66,5 +67,24 @@ class RateLimitingRedisIntegrationTest {
         // getExpire returns -1 when the key has no expiry; it must have one now.
         Long secondsUntilReset = redisTemplate.getExpire(key);
         assertThat(secondsUntilReset).isPositive();
+    }
+
+    // The mocked unit test cannot tell whether the Lua script really returns
+    // {count, ttl} in a shape Java can read. Only real Redis can.
+    @Test
+    void firstRequest_reportsOneUsedAndAFullWindow() {
+        ApiClientDto client = ApiClientDto.builder()
+                .id(UUID.randomUUID())
+                .companyName("Fresh Co")
+                .status(ClientStatus.ACTIVE)
+                .planName("FREE")
+                .rateLimitPerMin(5)
+                .build();
+
+        RateLimitStatus status = new RateLimitingService(redisTemplate).checkRateLimit(client);
+
+        assertThat(status.limit()).isEqualTo(5);
+        assertThat(status.remaining()).isEqualTo(4);
+        assertThat(status.resetSeconds()).isBetween(1L, 60L);
     }
 }

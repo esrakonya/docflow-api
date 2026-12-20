@@ -1,6 +1,7 @@
 package io.docflow.api.core.document.controller;
 
 import io.docflow.api.core.client.dto.ApiClientDto;
+import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.service.RateLimitingService;
 import io.docflow.api.core.document.dto.DocumentUploadResult;
 import io.docflow.api.core.document.entity.Document;
@@ -9,6 +10,7 @@ import io.docflow.api.core.document.service.DocumentService;
 import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
 import io.docflow.api.core.extraction.service.ExtractionResultService;
 import io.docflow.api.infrastructure.util.FileValidator;
+import io.docflow.api.infrastructure.util.RateLimitHeaders;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,12 +41,13 @@ public class DocumentController {
     ) {
         ApiClientDto currentClient = getCurrentClient();
 
-        rateLimitingService.checkRateLimit(currentClient);
+        RateLimitStatus rateLimit = rateLimitingService.checkRateLimit(currentClient);
         fileValidator.validate(file);
 
         DocumentUploadResult<Document> uploadResult = documentService.uploadSingle(file, callbackUrl, currentClient);
 
         return ResponseEntity.accepted()
+                .headers(RateLimitHeaders.of(rateLimit))
                 .header("X-Quota-Limit", String.valueOf(currentClient.getMonthlyQuota()))
                 .header("X-Quota-Remaining", String.valueOf(uploadResult.remainingQuota()))
                 .body(documentMapper.toResponse(uploadResult.upload()));
@@ -57,7 +60,7 @@ public class DocumentController {
     ) {
         ApiClientDto currentClient = getCurrentClient();
 
-        rateLimitingService.checkRateLimit(currentClient);
+        RateLimitStatus rateLimit = rateLimitingService.checkRateLimit(currentClient);
         files.forEach(fileValidator::validate);
 
         DocumentUploadResult<List<Document>> uploadResult = documentService.uploadBatch(files, callbackUrl, currentClient);
@@ -66,6 +69,7 @@ public class DocumentController {
                 .toList();
 
         return ResponseEntity.accepted()
+                .headers(RateLimitHeaders.of(rateLimit))
                 .header("X-Quota-Limit", String.valueOf(currentClient.getMonthlyQuota()))
                 .header("X-Quota-Remaining", String.valueOf(uploadResult.remainingQuota()))
                 .body(responses);
