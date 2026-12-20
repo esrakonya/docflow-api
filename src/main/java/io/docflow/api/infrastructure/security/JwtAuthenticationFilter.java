@@ -1,7 +1,6 @@
 package io.docflow.api.infrastructure.security;
 
 import io.docflow.api.core.admin.entity.AdminUser;
-import io.docflow.api.core.admin.repository.AdminUserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
@@ -27,7 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final SecurityErrorWriter errorWriter;
-    private final AdminUserRepository adminUserRepository;
+    private final CurrentAdminLookup currentAdminLookup;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -46,10 +45,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (SecurityContextHolder.getContext().getAuthentication() == null) {
                 // The signature only proves we issued the token. Whether it still counts
                 // (admin still exists, password not changed since) is in the database.
-                Optional<AdminUser> admin = adminUserRepository.findByUserName(claims.getSubject());
-                Integer tokenVersion = JwtService.tokenVersionOf(claims);
+                Optional<AdminUser> admin = currentAdminLookup.findCurrent(
+                        claims.getSubject(), JwtService.tokenVersionOf(claims));
 
-                if (admin.isEmpty() || tokenVersion == null || tokenVersion != admin.get().getTokenVersion()) {
+                if (admin.isEmpty()) {
                     errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "TOKEN_REVOKED",
                             "Token is no longer valid. Log in again.");
                     return;

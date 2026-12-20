@@ -53,7 +53,7 @@ class AdminBrowserLoginTest extends BaseIntegrationTest {
     @Test
     void logout_redirectsToLoginPage() throws Exception {
         mockMvc.perform(post("/admin/logout")
-                .with(user(adminUsername).roles("ADMIN"))
+                .with(seededAdminSession())
                 .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/login?logout"));

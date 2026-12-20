@@ -38,6 +38,7 @@ public class SecurityConfig {
     private final LoginAttemptService loginAttemptService;
     private final ClientService clientService;
     private final SecurityErrorWriter securityErrorWriter;
+    private final CurrentAdminLookup currentAdminLookup;
 
 
     @Bean
@@ -103,6 +104,7 @@ public class SecurityConfig {
                         })
                 )
                 .addFilterBefore(new AdminLoginAttemptFilter(loginAttemptService), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new AdminSessionRefreshFilter(currentAdminLookup), AuthorizationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
                         .logoutSuccessUrl("/admin/login?logout")

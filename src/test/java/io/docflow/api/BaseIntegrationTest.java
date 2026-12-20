@@ -12,6 +12,7 @@ import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.service.RateLimitingService;
 import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.storage.service.StorageService;
+import io.docflow.api.infrastructure.security.AdminUserDetails;
 import io.docflow.api.infrastructure.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +28,9 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import software.amazon.awssdk.services.s3.S3Client;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -68,6 +71,12 @@ public abstract class BaseIntegrationTest {
     protected String seededAdminToken() {
         AdminUser admin = adminUsers.findByUserName(seededAdminUsername).orElseThrow();
         return jwtTokens.generateToken(admin);
+    }
+
+    /** A logged-in admin panel session for the seeded admin, as /admin/login creates it. */
+    protected RequestPostProcessor seededAdminSession() {
+        AdminUser admin = adminUsers.findByUserName(seededAdminUsername).orElseThrow();
+        return SecurityMockMvcRequestPostProcessors.user(AdminUserDetails.from(admin));
     }
 
     protected Plan getTestPlan(String planName) {

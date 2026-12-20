@@ -10,7 +10,6 @@ import io.docflow.api.core.extraction.entity.ExtractedData;
 import io.docflow.api.core.extraction.repository.ExtractedDataRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -22,7 +21,6 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 // The admin detail page must show why a document needs review, not just that it does.
 class AdminDocumentDetailPageTest extends BaseIntegrationTest {
@@ -30,15 +28,13 @@ class AdminDocumentDetailPageTest extends BaseIntegrationTest {
     @Autowired
     private ExtractedDataRepository extractedDataRepository;
 
-    @Value("${app.admin.username}")
-    private String adminUsername;
 
     @Test
     void detailPage_showsValidationWarnings() throws Exception {
         Document document = saveDocumentNeedingReview();
 
         mockMvc.perform(get("/admin/dashboard/document/" + document.getId())
-                .with(user(adminUsername).roles("ADMIN")))
+                .with(seededAdminSession()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Mathematical inconsistency")));
 
