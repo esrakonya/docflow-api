@@ -158,7 +158,7 @@ docker compose up -d postgres kafka redis minio zipkin
 | `SPRING_DATA_REDIS_PORT` | Yes | — | Redis port |
 | `JWT_SECRET` | Yes | — | Base64 secret used to sign admin JWTs (at least 32 bytes) |
 | `ADMIN_USERNAME` | Yes | — | Username seeded for the admin panel / admin API on first startup |
-| `ADMIN_PASSWORD` | Yes | — | Password seeded for that admin user |
+| `ADMIN_PASSWORD` | Yes | — | Password for that admin user. Checked on every startup: change it and restart to change the admin password, which also revokes every admin JWT issued before (see [Admin Panel](#admin-panel)) |
 | `AI_PROVIDER` | Yes | — | `anthropic` or `google` |
 | `ANTHROPIC_API_KEY` | Yes, if `AI_PROVIDER=anthropic` | — | Anthropic Claude API key |
 | `GEMINI_API_KEY` | Yes, if `AI_PROVIDER=google` | — | Google Gemini API key |
@@ -380,6 +380,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 401 | `CLIENT_NOT_ACTIVE` | The API key is valid but the client account is not active |
 | 401 | `TOKEN_EXPIRED` | The admin JWT has expired; log in again |
 | 401 | `INVALID_TOKEN` | The admin JWT is malformed or its signature is wrong |
+| 401 | `TOKEN_REVOKED` | The admin JWT was valid, but the admin password has changed since or the admin no longer exists; log in again |
 | 401 | `INVALID_CREDENTIALS` | Wrong admin username or password at `POST /api/v1/auth/login` |
 | 402 | `PAYMENT_PROCESSING_FAILED` | A billing action cannot be done, for example subscribing while a subscription is already active |
 | 404 | `RESOURCE_NOT_FOUND` | The resource does not exist or does not belong to your client |
@@ -438,6 +439,15 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 ```
 
 Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subsequent requests.
+
+The token is valid for 24 hours. On every request it is checked against the admin user in the database, so it stops working early, with `401 TOKEN_REVOKED`, when:
+
+- the admin password is changed (see below), or
+- the admin user no longer exists.
+
+**Changing the admin password.** Set a new `ADMIN_PASSWORD` and restart the application. On startup, the configured password is compared with the stored one. If they differ, the stored password is replaced, every admin JWT issued before is revoked, and the log shows `Admin password for <username> changed from ADMIN_PASSWORD`. Admin panel sessions that are already open in a browser are not ended by this; log them out with **Log out**.
+
+If a token may have leaked, changing the password is how you cancel it. Changing `JWT_SECRET` also cancels every token, but it affects all admins at once and needs the new secret on every instance.
 
 **Failed login limit.** After 5 failed attempts from the same IP for the same username, admin login is locked for 15 minutes, even if the password is correct: `POST /api/v1/auth/login` answers `429 RATE_LIMIT_EXCEEDED`, and the browser login at `/admin/login` shows a "Too many failed attempts" message. Both logins share the same counter. A successful login resets the count. The lock is per IP + username pair, so an attacker cannot lock the real admin out from a different address. Use a strong `ADMIN_PASSWORD` anyway: the limit slows guessing down, it does not replace a good password.
 

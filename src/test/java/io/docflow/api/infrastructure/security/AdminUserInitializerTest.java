@@ -2,6 +2,9 @@ package io.docflow.api.infrastructure.security;
 
 import io.docflow.api.core.admin.service.AdminSeedService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -10,6 +13,7 @@ import org.springframework.context.annotation.Bean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AdminUserInitializerTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
@@ -38,6 +42,24 @@ class AdminUserInitializerTest {
                 });
     }
 
+
+    @Test
+    void initializer_warnsWhenThePasswordWasChanged(CapturedOutput output) {
+        contextRunner
+                .withPropertyValues(
+                        "app.admin.username=test-admin",
+                        "app.admin.password=new-password123"
+                )
+                .run(context -> {
+                    AdminSeedService adminSeedService = context.getBean(AdminSeedService.class);
+                    when(adminSeedService.seeAdmin("test-admin", "new-password123"))
+                            .thenReturn(AdminSeedService.SeedResult.PASSWORD_CHANGED);
+
+                    context.getBean(AdminUserInitializer.class).run();
+                });
+
+        assertThat(output).containsPattern("WARN.*Admin password for test-admin changed from ADMIN_PASSWORD");
+    }
 
     @Test
     void initializer_requiresExplicitUsernameProperty() throws NoSuchFieldException {

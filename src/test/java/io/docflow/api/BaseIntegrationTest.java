@@ -12,8 +12,10 @@ import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.core.client.service.RateLimitingService;
 import io.docflow.api.core.document.repository.DocumentRepository;
 import io.docflow.api.core.storage.service.StorageService;
+import io.docflow.api.infrastructure.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
@@ -44,6 +46,10 @@ public abstract class BaseIntegrationTest {
     @Autowired protected MockMvc mockMvc;
 
 
+    @Autowired private AdminUserRepository adminUsers;
+    @Autowired private JwtService jwtTokens;
+    @Value("${app.admin.username}") private String seededAdminUsername;
+
     @MockitoBean protected ClientCacheService clientCacheService;
     @MockitoBean protected RedisTemplate<String, Object> redisTemplate;
     @MockitoBean protected RedisConnectionFactory redisConnectionFactory;
@@ -56,6 +62,12 @@ public abstract class BaseIntegrationTest {
     @BeforeEach
     void allowRequestsByDefault() {
         when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(10, 9, 60));
+    }
+
+    /** The same token POST /api/v1/auth/login issues for the admin seeded from the test config. */
+    protected String seededAdminToken() {
+        AdminUser admin = adminUsers.findByUserName(seededAdminUsername).orElseThrow();
+        return jwtTokens.generateToken(admin);
     }
 
     protected Plan getTestPlan(String planName) {

@@ -1,6 +1,9 @@
 package io.docflow.api.infrastructure.security;
 
+import io.docflow.api.core.admin.entity.AdminUser;
 import io.docflow.api.infrastructure.config.JwtProperties;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.security.SignatureException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,13 +28,24 @@ public class JwtServiceTest {
     }
 
     @Test
-    @DisplayName("Should generate and validate token for a valid username")
-    void shouldGenerateAndValidateToken() {
-        String username = "admin";
-        String token = jwtService.generateToken(username);
+    @DisplayName("Token carries the admin's username and token version")
+    void tokenCarriesUsernameAndVersion() {
+        AdminUser admin = AdminUser.builder().userName("admin").tokenVersion(7).build();
 
-        assertNotNull(token);
-        assertEquals(username, jwtService.extractUsername(token));
-        assertTrue(jwtService.isTokenValid(token));
+        Claims claims = jwtService.parseToken(jwtService.generateToken(admin));
+
+        assertEquals("admin", claims.getSubject());
+        assertEquals(7, JwtService.tokenVersionOf(claims));
+    }
+
+    @Test
+    @DisplayName("A token signed with another secret is rejected")
+    void tokenSignedWithAnotherSecretIsRejected() {
+        JwtProperties other = new JwtProperties();
+        other.setSecret("YW5vdGhlci1zZWNyZXQta2V5LWF0LWxlYXN0LTMyLWJ5dGVz");
+        other.setExpirationMs(3600000);
+        String foreignToken = new JwtService(other).generateToken(AdminUser.builder().userName("admin").build());
+
+        assertThrows(SignatureException.class, () -> jwtService.parseToken(foreignToken));
     }
 }

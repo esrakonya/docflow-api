@@ -1,12 +1,12 @@
 package io.docflow.api.infrastructure.security;
 
 import io.docflow.api.infrastructure.config.JwtProperties;
-import io.jsonwebtoken.Jwt;
+import io.docflow.api.core.admin.entity.AdminUser;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
-import org.checkerframework.checker.units.qual.K;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -16,6 +16,8 @@ import java.util.Date;
 @RequiredArgsConstructor
 public class JwtService {
 
+    static final String TOKEN_VERSION_CLAIM = "ver";
+
     private final JwtProperties jwtProperties;
 
     private SecretKey getSignInKey() {
@@ -23,30 +25,33 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateToken(String username) {
+    public String generateToken(AdminUser admin) {
         return Jwts.builder()
-                .subject(username)
+                .subject(admin.getUserName())
+                .claim(TOKEN_VERSION_CLAIM, admin.getTokenVersion())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + jwtProperties.getExpirationMs()))
                 .signWith(getSignInKey())
                 .compact();
     }
 
-    public String extractUsername(String token) {
+    /**
+     * Verifies the signature and expiry and returns the claims.
+     *
+     * @throws io.jsonwebtoken.ExpiredJwtException   if the token has expired
+     * @throws io.jsonwebtoken.MalformedJwtException if it is not a JWT
+     * @throws io.jsonwebtoken.security.SignatureException if it was signed with another key
+     */
+    public Claims parseToken(String token) {
         return Jwts.parser()
                 .verifyWith(getSignInKey())
                 .build()
                 .parseSignedClaims(token)
-                .getPayload()
-                .getSubject();
+                .getPayload();
     }
 
-    public boolean isTokenValid(String token) {
-        try {
-            Jwts.parser().verifyWith(getSignInKey()).build().parseSignedClaims(token);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+    /** The token version in the claims, or null for tokens issued before versions existed. */
+    public static Integer tokenVersionOf(Claims claims) {
+        return claims.get(TOKEN_VERSION_CLAIM, Integer.class);
     }
 }

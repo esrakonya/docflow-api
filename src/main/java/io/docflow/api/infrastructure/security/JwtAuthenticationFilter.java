@@ -1,5 +1,8 @@
 package io.docflow.api.infrastructure.security;
 
+import io.docflow.api.core.admin.entity.AdminUser;
+import io.docflow.api.core.admin.repository.AdminUserRepository;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.SignatureException;
@@ -15,7 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -23,6 +27,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final SecurityErrorWriter errorWriter;
+    private final AdminUserRepository adminUserRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
@@ -36,18 +41,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String jwt = authHeader.substring(7);
 
         try {
-            String username = jwtService.extractUsername(jwt);
+            Claims claims = jwtService.parseToken(jwt);
 
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                if (jwtService.isTokenValid(jwt)) {
-                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            username,
-                            null,
-                            Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN"))
-                    );
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                // The signature only proves we issued the token. Whether it still counts
+                // (admin still exists, password not changed since) is in the database.
+                Optional<AdminUser> admin = adminUserRepository.findByUserName(claims.getSubject());
+                Integer tokenVersion = JwtService.tokenVersionOf(claims);
 
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                if (admin.isEmpty() || tokenVersion == null || tokenVersion != admin.get().getTokenVersion()) {
+                    errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "TOKEN_REVOKED",
+                            "Token is no longer valid. Log in again.");
+                    return;
                 }
+
+                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                        admin.get().getUserName(),
+                        null,
+                        List.of(new SimpleGrantedAuthority(admin.get().getRole()))
+                );
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         } catch (ExpiredJwtException e) {
             errorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED, "TOKEN_EXPIRED", "Token has expired");
