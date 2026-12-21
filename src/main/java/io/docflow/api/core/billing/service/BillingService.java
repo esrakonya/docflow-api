@@ -51,6 +51,11 @@ public class BillingService {
                 .setSuccessUrl(stripeProperties.getSuccessUrl() + "?session_id={CHECKOUT_SESSION_ID}")
                 .setCancelUrl(stripeProperties.getCancelUrl())
                 .setClientReferenceId(clientDto.getId().toString())
+                // Subscription events can arrive before checkout.session.completed has stored the
+                // subscription id; this lets them find the client anyway.
+                .setSubscriptionData(SessionCreateParams.SubscriptionData.builder()
+                        .putMetadata(StripeEventHandlerService.CLIENT_ID_METADATA, clientDto.getId().toString())
+                        .build())
                 .addLineItem(SessionCreateParams.LineItem.builder()
                         .setPrice(plan.getStripePriceId())
                         .setQuantity(1L)

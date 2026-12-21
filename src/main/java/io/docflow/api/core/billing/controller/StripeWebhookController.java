@@ -47,13 +47,9 @@ public class StripeWebhookController {
                     stripeEventHandlerService.fulfillCheckout(event.getId(), session);
                     log.info("Checkout fulfilled for session: {}", session.getId());
                 }
-                case "customer.subscription.deleted" -> {
+                case "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted" -> {
                     Subscription subscription = (Subscription) event.getDataObjectDeserializer().getObject().orElseThrow();
-                    stripeEventHandlerService.handleSubscriptionDeleted(event.getId(), subscription);
-                }
-                case "customer.subscription.updated" -> {
-                    Subscription subscription = (Subscription) event.getDataObjectDeserializer().getObject().orElseThrow();
-                    stripeEventHandlerService.handleSubscriptionUpdated(event.getId(), subscription);
+                    stripeEventHandlerService.handleSubscriptionChanged(event.getId(), event.getType(), subscription);
                 }
                 case "invoice.payment_failed" -> {
                     Invoice invoice = (Invoice) event.getDataObjectDeserializer().getObject().orElseThrow();

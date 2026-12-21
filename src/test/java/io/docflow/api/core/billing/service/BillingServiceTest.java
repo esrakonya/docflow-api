@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -57,6 +58,14 @@ public class BillingServiceTest {
             String url = billingService.createCheckoutSession(clientDto, "PRO");
 
             assertEquals("https://checkout.stripe.com/pay/cs_test_123", url);
+
+            // Subscription events can arrive before checkout.session.completed; the metadata
+            // lets them find the client before the subscription id is stored.
+            ArgumentCaptor<SessionCreateParams> captor = ArgumentCaptor.forClass(SessionCreateParams.class);
+            mockedSession.verify(() -> Session.create(captor.capture()));
+            SessionCreateParams.SubscriptionData subscriptionData = captor.getValue().getSubscriptionData();
+            assertNotNull(subscriptionData, "checkout must tag the subscription with the client id");
+            assertEquals(clientId.toString(), subscriptionData.getMetadata().get("clientId"));
         }
     }
 
