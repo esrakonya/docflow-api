@@ -48,4 +48,12 @@ public class JwtServiceTest {
 
         assertThrows(SignatureException.class, () -> jwtService.parseToken(foreignToken));
     }
+
+    @Test
+    @DisplayName("A JWT secret that cannot sign tokens stops startup instead of failing the first login")
+    void unusableSecretFailsAtStartup() {
+        properties.setSecret("change_this_to_a_long_random_base64_secret_at_least_32_bytes");
+
+        assertThrows(IllegalStateException.class, () -> new JwtService(properties).checkSecret());
+    }
 }

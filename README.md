@@ -76,10 +76,10 @@ Separately from the document pipeline, three independent Spring Security filter 
 
 ## Requirements
 
-- **Java 21** (JDK, for building and running)
+- **Java 21** (JDK), only for [running without Docker](#running-without-docker-for-development); the Docker setup builds the app inside a container
 - **Docker & Docker Compose** (to spin up Postgres, Kafka, Redis, and MinIO)
 - An **Anthropic** and/or **Google Gemini** API key
-- A **Stripe** account (test mode is fine) if you want to exercise the billing flow - the app will still start without one, but checkout/portal calls will fail
+- A **Stripe** account (test mode is fine) only if you want billing. Without one, leave the Stripe values in `.env` empty: the app runs, and the plans are shown as not available for purchase
 
 ## Quick Start
 
@@ -96,7 +96,13 @@ cd docflow-api
 cp .env.example .env
 ```
 
-Open `.env` and set at least one AI key (`ANTHROPIC_API_KEY` or `GEMINI_API_KEY`). You don't need both - `AI_PROVIDER` selects which one is used; see [Environment Variables](#environment-variables).
+Open `.env` and fill in:
+
+- **An AI key**: `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`. You don't need both; `AI_PROVIDER` selects which one is used.
+- **`ADMIN_PASSWORD`**: at least 12 characters. This is the admin panel password.
+- **`JWT_SECRET`**: paste the output of `openssl rand -base64 48`.
+
+The app refuses to start, and says which variable is wrong, while any of these is missing or still an example value. Everything else has working defaults for this Docker setup; see [Environment Variables](#environment-variables). Stripe is optional and stays empty unless you set up [Billing](#billing).
 
 > This step must come before step 3: `docker-compose.yml` reads `.env` via `env_file`, and `docker compose up` refuses to start if the file is missing.
 
@@ -156,9 +162,9 @@ docker compose up -d postgres kafka redis minio zipkin
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Yes | — | Kafka bootstrap servers |
 | `SPRING_DATA_REDIS_HOST` | Yes | — | Redis host |
 | `SPRING_DATA_REDIS_PORT` | Yes | — | Redis port |
-| `JWT_SECRET` | Yes | — | Base64 secret used to sign admin JWTs (at least 32 bytes) |
+| `JWT_SECRET` | Yes | — | Base64 secret used to sign admin JWTs, at least 32 bytes. Generate one with `openssl rand -base64 48`. The app does not start without a usable value |
 | `ADMIN_USERNAME` | Yes | — | Username of the one admin user, for the admin panel and the admin API. Checked on every startup: if it changes, the old admin user is removed (see [Admin Panel](#admin-panel)) |
-| `ADMIN_PASSWORD` | Yes | — | Password for that admin user. Checked on every startup: change it and restart to change the admin password, which also revokes every admin JWT and ends every admin panel session (see [Admin Panel](#admin-panel)) |
+| `ADMIN_PASSWORD` | Yes | — | Password for that admin user, at least 12 characters; the app does not start with a shorter one or the example value. Checked on every startup: change it and restart to change the admin password, which also revokes every admin JWT and ends every admin panel session (see [Admin Panel](#admin-panel)) |
 | `AI_PROVIDER` | Yes | — | `anthropic` or `google` |
 | `ANTHROPIC_API_KEY` | Yes, if `AI_PROVIDER=anthropic` | — | Anthropic Claude API key |
 | `GEMINI_API_KEY` | Yes, if `AI_PROVIDER=google` | — | Google Gemini API key |
@@ -437,8 +443,10 @@ The admin REST endpoints (`/api/v1/admin/**`) are meant for scripts and use a JW
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username": "'$ADMIN_USERNAME'", "password": "'$ADMIN_PASSWORD'"}'
+  -d '{"username": "admin", "password": "<your ADMIN_PASSWORD>"}'
 ```
+
+Use the `ADMIN_USERNAME` and `ADMIN_PASSWORD` from your `.env` (`admin` is the example username).
 
 Response: `{"token": "<jwt>"}`. Use it as `Authorization: Bearer <jwt>` on subsequent requests.
 

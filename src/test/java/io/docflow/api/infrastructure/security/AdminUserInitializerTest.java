@@ -84,6 +84,17 @@ class AdminUserInitializerTest {
     }
 
     @Test
+    void startupFailsWithAShortAdminPassword() {
+        contextRunner
+                .withPropertyValues(
+                        "app.admin.username=test-admin",
+                        "app.admin.password=short"
+                )
+                .run(context -> assertThat(context).hasFailed()
+                        .getFailure().rootCause().hasMessageContaining("ADMIN_PASSWORD"));
+    }
+
+    @Test
     void initializer_requiresExplicitUsernameProperty() throws NoSuchFieldException {
         Value value = AdminUserInitializer.class
                 .getDeclaredField("adminUsername")
