@@ -8,6 +8,7 @@ import io.docflow.api.core.document.mapper.DocumentMapper;
 import io.docflow.api.core.document.service.DocumentService;
 import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
 import io.docflow.api.core.extraction.service.ExtractionResultService;
+import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import io.docflow.api.infrastructure.util.FileValidator;
 import io.docflow.api.infrastructure.util.RateLimitHeaders;
 import jakarta.servlet.http.HttpServletResponse;
@@ -95,7 +96,8 @@ public class DocumentController {
                         extractionResultService.findWarningsByDocumentId(doc.getId())
                 ))
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                // Same answer for "does not exist" and "belongs to another client", in the standard error body.
+                .orElseThrow(() -> new ResourceNotFoundException("Document", "id", id));
     }
 
     private ApiClientDto getCurrentClient() {
