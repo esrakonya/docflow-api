@@ -70,7 +70,8 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
         mockMvc.perform(post("/admin/dashboard/document/" + document.getId() + "/correction")
                         .param("vendorName", "Attacker Inc")
                         .with(seededAdminSession()))
-                .andExpect(status().isForbidden());
+                // A CSRF failure sends the browser back to log in; what matters is that nothing changed.
+                .andExpect(redirectedUrl("/admin/login?expired"));
 
         ExtractedData unchanged = extractedDataRepository.findByDocumentId(document.getId()).orElseThrow();
         assertThat(unchanged.getVendorName()).isEqualTo("Test Store");

@@ -1,5 +1,12 @@
 package io.docflow.api.infrastructure.security;
 
+import jakarta.servlet.DispatcherType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.DelegatingAccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
+import java.util.LinkedHashMap;
 import io.docflow.api.core.admin.service.LoginAttemptService;
 import io.docflow.api.core.client.service.ClientService;
 import io.docflow.api.web.dashboard.DashboardSessionRefreshFilter;
@@ -53,9 +60,9 @@ public class SecurityConfig {
                         .requestMatchers("/dashboard/login", "/dashboard/csrf").permitAll()
                         .anyRequest().authenticated()
                 )
-                .exceptionHandling(e -> e.authenticationEntryPoint(
-                        new LoginUrlAuthenticationEntryPoint("/dashboard/login")
-                ))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/dashboard/login"))
+                        .accessDeniedHandler(staleFormRedirect("/dashboard/login?expired")))
                 .addFilterBefore(new DashboardSessionRefreshFilter(clientService), AuthorizationFilter.class)
                 .build();
     }
@@ -70,9 +77,11 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, authException) ->
-                        securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
-                                "AUTHENTICATION_REQUIRED", "Missing API key. Send it in the X-API-KEY header.")))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((request, response, authException) ->
+                                securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                        "AUTHENTICATION_REQUIRED", "Missing API key. Send it in the X-API-KEY header."))
+                        .accessDeniedHandler(jsonAccessDenied()))
                 .build();
     }
 
@@ -103,6 +112,7 @@ public class SecurityConfig {
                             defaultFailure.onAuthenticationFailure(request, response, exception);
                         })
                 )
+                .exceptionHandling(e -> e.accessDeniedHandler(staleFormRedirect("/admin/login?expired")))
                 .addFilterBefore(new AdminLoginAttemptFilter(loginAttemptService), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new AdminSessionRefreshFilter(currentAdminLookup), AuthorizationFilter.class)
                 .logout(logout -> logout
@@ -119,6 +129,9 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // The container forwards sendError() calls to /error, which lands in this
+                        // chain. Without this, every such error became "401 Missing token".
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/favicon.ico", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/api/v1/webhooks/stripe").permitAll()
                         .requestMatchers("/payment/**").permitAll()
@@ -129,10 +142,29 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(e -> e.authenticationEntryPoint((request, response, authException) ->
-                        securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
-                                "AUTHENTICATION_REQUIRED", "Missing token. Send it in the Authorization header as: Bearer <token>")))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((request, response, authException) ->
+                                securityErrorWriter.write(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                        "AUTHENTICATION_REQUIRED", "Missing token. Send it in the Authorization header as: Bearer <token>"))
+                        .accessDeniedHandler(jsonAccessDenied()))
                 .build();
+    }
+
+    /** JSON chains: a known caller without the right role gets 403 in the standard error format. */
+    private AccessDeniedHandler jsonAccessDenied() {
+        return (request, response, ex) -> securityErrorWriter.write(response, HttpServletResponse.SC_FORBIDDEN,
+                "ACCESS_DENIED", "Your credentials do not give access to this endpoint.");
+    }
+
+    /**
+     * Browser chains: a CSRF failure almost always means the form was open until the session
+     * expired, so send the user back to log in. Any other 403 keeps Spring's default.
+     */
+    private AccessDeniedHandler staleFormRedirect(String loginUrl) {
+        LinkedHashMap<Class<? extends AccessDeniedException>, AccessDeniedHandler> handlers = new LinkedHashMap<>();
+        handlers.put(CsrfException.class, (request, response, ex) ->
+                response.sendRedirect(request.getContextPath() + loginUrl));
+        return new DelegatingAccessDeniedHandler(handlers, new AccessDeniedHandlerImpl());
     }
 
     @Bean

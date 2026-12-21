@@ -383,6 +383,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 401 | `TOKEN_REVOKED` | The admin JWT was valid, but the admin password has changed since or the admin no longer exists; log in again |
 | 401 | `INVALID_CREDENTIALS` | Wrong admin username or password at `POST /api/v1/auth/login` |
 | 402 | `PAYMENT_PROCESSING_FAILED` | A billing action cannot be done, for example subscribing while a subscription is already active |
+| 403 | `ACCESS_DENIED` | The credentials are valid but do not give access to this endpoint |
 | 404 | `RESOURCE_NOT_FOUND` | The resource does not exist or does not belong to your client |
 | 404 | `ROUTE_NOT_FOUND` | The endpoint does not exist |
 | 409 | `LAST_ACTIVE_KEY` | Revoking this key would leave the client with no active API key |
