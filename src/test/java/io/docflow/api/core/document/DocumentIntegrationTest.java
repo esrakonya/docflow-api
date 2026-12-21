@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -64,8 +65,16 @@ public class DocumentIntegrationTest extends BaseIntegrationTest {
                 .uploadedAt(OffsetDateTime.now())
                 .build());
 
+        // Same answer as for a document that does not exist, in the standard error body
+        // (README: 404 RESOURCE_NOT_FOUND), so a client can neither tell them apart nor see an empty body.
         mockMvc.perform(get("/api/v1/documents/" + secretDocB.getId())
                 .header("X-API-KEY", rawKeyA))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+
+        mockMvc.perform(get("/api/v1/documents/" + java.util.UUID.randomUUID())
+                .header("X-API-KEY", rawKeyA))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
     }
 }
