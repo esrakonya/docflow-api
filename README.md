@@ -112,7 +112,7 @@ The app refuses to start, and says which variable is wrong, while any of these i
 docker compose up -d --build
 ```
 
-The first build downloads all Maven dependencies and can take a few minutes. Later builds reuse the downloaded dependencies and finish in seconds. The app waits for Postgres to be healthy before it starts.
+The first build downloads the base images and all Maven dependencies and takes 5-10 minutes, depending on your connection (about 9 minutes in our test on a clean machine). Later builds reuse the downloaded dependencies and finish in seconds. The app waits for Postgres to be healthy before it starts.
 
 | Service     | Port |
 |-------------|------|
@@ -287,7 +287,7 @@ X-RateLimit-Limit: 5
 X-RateLimit-Remaining: 4
 X-RateLimit-Reset: 42
 ```
-`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. Only the two upload endpoints are rate limited.
+`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. An upload that is rejected after the check (for example `400` for an unsupported file) still counts, and its response carries the same headers. Only the two upload endpoints are rate limited.
 
 When the limit is used up, the upload is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header giving the seconds to wait. Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
 
@@ -512,7 +512,15 @@ Content-Type: application/json
 
 The webhook is saved together with the document's new status (outbox pattern) and sent within a few seconds. It is not lost if the message broker is briefly unavailable, and it is never sent for a status change that did not happen.
 
-You should verify the `X-DocFlow-Signature` header using the `webhookSecret` you received at client registration. If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
+Verify every webhook before trusting it. `X-DocFlow-Signature` is the HMAC-SHA256 of the **raw request body**, keyed with the `webhookSecret` you received at client registration, written as lowercase hex. Compute it over the bytes exactly as received (before parsing the JSON) and compare in constant time:
+
+```python
+import hashlib, hmac
+
+def is_valid(raw_body: bytes, signature: str, webhook_secret: str) -> bool:
+    expected = hmac.new(webhook_secret.encode(), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+``` If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
 
 A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected `result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
 

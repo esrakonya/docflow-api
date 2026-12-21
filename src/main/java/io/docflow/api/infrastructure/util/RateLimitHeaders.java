@@ -1,6 +1,7 @@
 package io.docflow.api.infrastructure.util;
 
 import io.docflow.api.core.client.dto.RateLimitStatus;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 
 /**
@@ -14,6 +15,15 @@ public final class RateLimitHeaders {
     public static final String RESET = "X-RateLimit-Reset";
 
     private RateLimitHeaders() { }
+
+    /**
+     * Writes the headers straight onto the servlet response. Called right after the rate limit
+     * check, so they stay on the response even when the upload is rejected afterwards (for
+     * example 400 for an unsupported file): that request still used one from the window.
+     */
+    public static void apply(HttpServletResponse response, RateLimitStatus status) {
+        of(status).forEach((name, values) -> response.setHeader(name, values.getFirst()));
+    }
 
     public static HttpHeaders of(RateLimitStatus status) {
         HttpHeaders headers = new HttpHeaders();
