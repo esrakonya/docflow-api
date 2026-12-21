@@ -53,4 +53,13 @@ class ClientErrorStatusIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
                 .andExpect(header().string("Allow", "POST"));
     }
+
+    @Test
+    void missingRequiredQueryParameter_returns400() throws Exception {
+        mockMvc.perform(put("/api/v1/admin/clients/" + UUID.randomUUID() + "/status")
+                        .header("Authorization", "Bearer " + seededAdminToken()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MISSING_PARAMETER"))
+                .andExpect(jsonPath("$.message").value("Required parameter 'status' is missing."));
+    }
 }
