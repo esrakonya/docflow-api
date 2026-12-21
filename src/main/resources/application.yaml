@@ -14,6 +14,9 @@ storage:
     bucket-name: ${MINIO_BUCKET}
 
 spring:
+  jackson:
+    # Every time the API sends in JSON is written in UTC ("Z"), whatever the server's time zone.
+    time-zone: UTC
   application:
     name: docflow-api
   threads:

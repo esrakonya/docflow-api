@@ -204,6 +204,8 @@ There is no single login system - four independent Spring Security filter chains
 
 All `/api/v1/documents/**`, `/api/v1/me/**` and `/api/v1/billing/**` endpoints require an `X-API-KEY` header.
 
+All times the API sends (in JSON and in headers such as `X-API-Key-Expires-At`) are ISO-8601 in UTC, ending in `Z`, whatever time zone the server runs in. Invoice dates (`invoiceDate`, `dueDate`) are plain dates without a time.
+
 ### Registering a new client
 
 Client registration itself requires an admin JWT (see below for how to obtain one):
