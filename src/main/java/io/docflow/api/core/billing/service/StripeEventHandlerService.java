@@ -18,9 +18,9 @@ import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,114 +40,95 @@ public class StripeEventHandlerService {
     private final ClientCacheService clientCacheService;
     private final TransactionTemplate transactionTemplate;
 
+    // Stripe sends events in no particular order, and each payload is a snapshot from when it was
+    // sent. So an event only tells us "this subscription changed": we read its current state from
+    // Stripe and apply that. Any order of delivery then ends in the same, current state.
+
+    /** Subscription statuses that keep the paid plan. past_due: Stripe is still retrying the payment. */
+    private static final Set<String> PAID_STATUSES = Set.of("active", "trialing", "past_due");
+    /** Subscription statuses after which the client is back on FREE. */
+    private static final Set<String> ENDED_STATUSES = Set.of("canceled", "unpaid", "incomplete_expired");
+    static final String CLIENT_ID_METADATA = "clientId";
+
     public void fulfillCheckout(String eventId, Session session) throws StripeException {
         if (eventRepository.existsByEventId(eventId)) {
             log.info("Stripe event {} already processed. Skipping.", eventId);
             return;
         }
 
-        Session retrievedSession = Session.retrieve(session.getId(),
-                SessionRetrieveParams.builder().addExpand("line_items").build(), null);
+        // Stripe is called outside the transaction, so a slow response does not hold a DB connection.
+        Session retrievedSession = Session.retrieve(session.getId(), SessionRetrieveParams.builder().build(), null);
+        Subscription current = Subscription.retrieve(retrievedSession.getSubscription());
 
-        String priceId = retrievedSession.getLineItems().getData().get(0).getPrice().getId();
-        UUID clientId = UUID.fromString(retrievedSession.getClientReferenceId());
-
-        // Stripe is called above, outside the transaction, so a slow response does not hold a DB connection.
-        // TransactionTemplate instead of a second @Transactional method: a call through `this` skips Spring's proxy.
-        transactionTemplate.executeWithoutResult(status -> {
-            ApiClient client = apiClientRepository.findById(clientId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Client", "id", clientId));
-
-            Plan newPlan = planRepository.findByStripePriceId(priceId)
-                    .orElseThrow(() -> new PaymentProcessingException("Plan not found for price: " + priceId));
-
-            client.setPlan(newPlan);
-            client.setStripeCustomerId(retrievedSession.getCustomer());
-            client.setStripeSubscriptionId(retrievedSession.getSubscription());
-            apiClientRepository.save(client);
-
-            clientCacheService.evictAllCacheForClient(client.getId());
-
-            eventRepository.save(ProcessedStripeEvent.builder().eventId(eventId).eventType("checkout.completed").build());
-
-            log.info("Client {} successfully upgraded to plan: {}", clientId, newPlan.getName());
-        });
+        apply(eventId, "checkout.session.completed",
+                UUID.fromString(retrievedSession.getClientReferenceId()), current);
     }
 
-    @Transactional
-    public void handleSubscriptionDeleted(String eventId, Subscription subscription) {
-        downgradeToFree(eventId, "customer.subscription.deleted", subscription.getId());
-    }
-
-    @Transactional
-    public void handleSubscriptionUpdated(String eventId, Subscription subscription) {
+    /** customer.subscription.updated and customer.subscription.deleted. */
+    public void handleSubscriptionChanged(String eventId, String eventType, Subscription fromEvent) throws StripeException {
         if (eventRepository.existsByEventId(eventId)) {
             log.info("Stripe event {} already processed. Skipping.", eventId);
             return;
         }
 
-        String status = subscription.getStatus();
-        if ("canceled".equals(status) || "unpaid".equals(status) || "incomplete_expired".equals(status)) {
-            downgradeToFree(eventId, "customer.subscription.updated", subscription.getId());
-            return;
-        }
+        Subscription current = Subscription.retrieve(fromEvent.getId());
+        String clientId = current.getMetadata() == null ? null : current.getMetadata().get(CLIENT_ID_METADATA);
 
-        String priceId = subscription.getItems().getData().get(0).getPrice().getId();
+        apply(eventId, eventType, clientId == null ? null : UUID.fromString(clientId), current);
+    }
 
-        ApiClient client = apiClientRepository.findByStripeSubscriptionId(subscription.getId())
-                .orElse(null);
+    private void apply(String eventId, String eventType, UUID clientId, Subscription subscription) {
+        // TransactionTemplate instead of a second @Transactional method: a call through `this` skips Spring's proxy.
+        transactionTemplate.executeWithoutResult(status -> {
+            // Subscriptions from before the clientId metadata are found by the id stored at checkout.
+            ApiClient client = (clientId != null
+                    ? apiClientRepository.findById(clientId)
+                    : apiClientRepository.findByStripeSubscriptionId(subscription.getId()))
+                    .orElse(null);
+            if (client == null) {
+                log.warn("Received {} for unknown subscription: {}", eventType, subscription.getId());
+                return;
+            }
 
-        if (client == null) {
-            log.warn("Received subscription.updated for unknown subscription: {}", subscription.getId());
-            return;
-        }
+            String subscriptionStatus = subscription.getStatus();
+            if (PAID_STATUSES.contains(subscriptionStatus)) {
+                String priceId = subscription.getItems().getData().get(0).getPrice().getId();
+                Plan plan = planRepository.findByStripePriceId(priceId)
+                        .orElseThrow(() -> new PaymentProcessingException("Plan not found for price: " + priceId));
+                client.setPlan(plan);
+                client.setStripeCustomerId(subscription.getCustomer());
+                client.setStripeSubscriptionId(subscription.getId());
+                log.info("Client {} is on plan {} (subscription {} is {}, via {})",
+                        client.getId(), plan.getName(), subscription.getId(), subscriptionStatus, eventType);
+            } else if (ENDED_STATUSES.contains(subscriptionStatus)) {
+                // Only the subscription the client is on can end it: an older one finishing must not
+                // downgrade a client who has subscribed again since.
+                boolean currentOrUnlinked = client.getStripeSubscriptionId() == null
+                        || client.getStripeSubscriptionId().equals(subscription.getId());
+                if (!currentOrUnlinked) {
+                    log.info("Ignoring end of subscription {}: client {} is on {}",
+                            subscription.getId(), client.getId(), client.getStripeSubscriptionId());
+                } else {
+                    client.setPlan(planRepository.findByName(PlanTier.FREE)
+                            .orElseThrow(() -> new PaymentProcessingException("System configuration error: Default subscription tier missing.")));
+                    client.setStripeSubscriptionId(null);
+                    log.info("Client {} moved to FREE (subscription {} is {}, via {})",
+                            client.getId(), subscription.getId(), subscriptionStatus, eventType);
+                }
+            } else {
+                // incomplete (first payment pending), paused: nothing to change yet.
+                log.info("Subscription {} is {}; plan unchanged", subscription.getId(), subscriptionStatus);
+            }
 
-        Plan newPlan = planRepository.findByStripePriceId(priceId).orElse(null);
-        if (newPlan == null) {
-            log.warn("Subscription.updated referenced unknown price {} (subscription {})", priceId, subscription.getId());
-            return;
-        }
-
-        if (!newPlan.getId().equals(client.getPlan().getId())) {
-            client.setPlan(newPlan);
             apiClientRepository.save(client);
             clientCacheService.evictAllCacheForClient(client.getId());
-            log.info("Client {} plan synced to {} via subscription.updated", client.getId(), newPlan.getName());
-        }
-
-        eventRepository.save(ProcessedStripeEvent.builder()
-                .eventId(eventId).eventType("customer.subscription.updated").build());
+            eventRepository.save(ProcessedStripeEvent.builder().eventId(eventId).eventType(eventType).build());
+        });
     }
 
     public void handlePaymentFailed(Invoice invoice) {
         log.warn("Payment failed for Stripe customer {} (subscription {}). Access not revoked yet; " +
                 "waiting for Stripe's dunning process to resolve or cancel the subscription.",
                 invoice.getCustomer(), invoice.getSubscription());
-    }
-
-    private void downgradeToFree(String eventId, String eventType, String stripeSubscriptionId) {
-        if (eventRepository.existsByEventId(eventId)) {
-            log.info("Stripe event {} already processed. Skipping.", eventId);
-            return;
-        }
-
-        ApiClient client = apiClientRepository.findByStripeSubscriptionId(stripeSubscriptionId).orElse(null);
-        if (client == null) {
-            log.warn("Received {} for unknown subscription: {}", eventType, stripeSubscriptionId);
-            return;
-        }
-
-        Plan freePlan = planRepository.findByName(PlanTier.FREE)
-                .orElseThrow(() -> new PaymentProcessingException("System configuration error: Default subscription tier missing."));
-
-        client.setPlan(freePlan);
-        client.setStripeSubscriptionId(null);
-        apiClientRepository.save(client);
-
-        clientCacheService.evictAllCacheForClient(client.getId());
-
-        eventRepository.save(ProcessedStripeEvent.builder().eventId(eventId).eventType(eventType).build());
-
-        log.info("Client {} downgraded to FREE (reason: {})", client.getId(), eventType);
     }
 }
