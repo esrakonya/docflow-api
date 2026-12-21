@@ -1,5 +1,7 @@
 package io.docflow.api.infrastructure.security;
 
+import io.docflow.api.config.StartupSecretsValidator;
+import jakarta.annotation.PostConstruct;
 import io.docflow.api.core.admin.entity.AdminUser;
 import io.docflow.api.core.admin.repository.AdminUserRepository;
 import io.docflow.api.core.admin.service.AdminSeedService;
@@ -26,6 +28,12 @@ public class AdminUserInitializer implements CommandLineRunner {
 
     @Value("${app.admin.password}")
     private String adminPassword;
+
+    /** Runs while the context starts, before the app accepts requests. */
+    @PostConstruct
+    void checkPassword() {
+        StartupSecretsValidator.validateAdminPassword(adminPassword);
+    }
 
     @Override
     public void run(String... args) {
