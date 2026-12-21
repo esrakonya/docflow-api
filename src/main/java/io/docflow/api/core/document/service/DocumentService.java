@@ -44,6 +44,7 @@ public class DocumentService {
     private final OutboxRepository outboxRepository;
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
+    private final WebhookOutbox webhookOutbox;
     private final UsageService usageService;
     private final WebhookService webhookService;
     private final FileValidator fileValidator;
@@ -102,6 +103,19 @@ public class DocumentService {
             savedDocuments.add(storeDocument(file, callbackUrl, clientDto));
         }
         return new DocumentUploadResult<>(savedDocuments, remainingQuota);
+    }
+
+    /**
+     * Marks a document that failed every processing attempt and queues the FAILED webhook in
+     * the same transaction. No error details go to the client: they can contain internal
+     * information.
+     */
+    @Transactional
+    public void markAsFailed(UUID id) {
+        Document doc = getById(id);
+        doc.setStatus(DocumentStatus.FAILED);
+        documentRepository.save(doc);
+        webhookOutbox.queue(doc, DocumentStatus.FAILED, null, List.of());
     }
 
     @Transactional

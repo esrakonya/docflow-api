@@ -500,6 +500,8 @@ Content-Type: application/json
 
 `result` has the same fields as in [Getting a single document's detail](#getting-a-single-documents-detail). `warnings` is always a list, never `null`.
 
+The webhook is saved together with the document's new status (outbox pattern) and sent within a few seconds. It is not lost if the message broker is briefly unavailable, and it is never sent for a status change that did not happen.
+
 You should verify the `X-DocFlow-Signature` header using the `webhookSecret` you received at client registration. If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
 
 A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected `result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
