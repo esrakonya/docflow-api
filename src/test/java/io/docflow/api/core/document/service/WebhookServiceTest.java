@@ -26,12 +26,18 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 import java.util.UUID;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -108,6 +114,14 @@ public class WebhookServiceTest {
 
             wm.verify(postRequestedFor(urlEqualTo("/callback"))
                     .withHeader("X-DocFlow-Signature", matching(".+")));
+
+            // The README tells clients how to verify the signature: hex-encoded HMAC-SHA256 of
+            // the raw request body, keyed with the webhookSecret. Computed here independently.
+            LoggedRequest received = wm.findAll(postRequestedFor(urlEqualTo("/callback"))).getFirst();
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec("secret-key".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String expected = HexFormat.of().formatHex(mac.doFinal(received.getBody()));
+            assertEquals(expected, received.getHeader("X-DocFlow-Signature"));
         }
     }
 
