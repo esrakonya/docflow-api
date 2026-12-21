@@ -129,4 +129,71 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
                 .andExpect(header().string("X-RateLimit-Reset", "42"))
                 .andExpect(header().doesNotExist("Retry-After"));
     }
+
+    // A rejected upload still used one request of the window, so it must say so too.
+    @Test
+    @DisplayName("An upload rejected after the rate limit check still reports the rate limit")
+    void rejectedUploadStillReportsRateLimitHeaders() throws Exception {
+        String rawKey = "limit-rejected-key-" + UUID.randomUUID();
+        Plan freePlan = getFreePlan();
+        ApiClient client = apiClientRepository.save(ApiClient.builder()
+                .companyName("Rejected Upload Co")
+                .status(ClientStatus.ACTIVE)
+                .plan(freePlan)
+                .build());
+        when(clientCacheService.getClientByApiKey(rawKey))
+                .thenReturn(Optional.of(ApiClientDto.builder()
+                        .id(client.getId())
+                        .companyName(client.getCompanyName())
+                        .status(ClientStatus.ACTIVE)
+                        .monthlyQuota(freePlan.getMonthlyQuota())
+                        .planName(PlanTier.FREE)
+                        .rateLimitPerMin(freePlan.getRateLimitPerMin())
+                        .build()));
+        when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
+                .thenReturn(new RateLimitStatus(10, 3, 42));
+
+        MockMultipartFile notAnInvoice = new MockMultipartFile(
+                "file", "note.txt", MediaType.TEXT_PLAIN_VALUE, "not an invoice".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/documents/upload")
+                        .file(notAnInvoice)
+                        .header("X-API-KEY", rawKey))
+                .andExpect(status().isBadRequest())
+                .andExpect(header().string("X-RateLimit-Limit", "10"))
+                .andExpect(header().string("X-RateLimit-Remaining", "3"))
+                .andExpect(header().string("X-RateLimit-Reset", "42"));
+    }
+
+    @Test
+    @DisplayName("A successful upload sends each rate limit header once")
+    void successfulUploadSendsEachRateLimitHeaderOnce() throws Exception {
+        String rawKey = "limit-once-key-" + UUID.randomUUID();
+        Plan freePlan = getFreePlan();
+        when(storageService.store(any())).thenReturn("uploads/test-path.pdf");
+        ApiClient client = apiClientRepository.save(ApiClient.builder()
+                .companyName("Header Once Co")
+                .status(ClientStatus.ACTIVE)
+                .plan(freePlan)
+                .build());
+        when(clientCacheService.getClientByApiKey(rawKey))
+                .thenReturn(Optional.of(ApiClientDto.builder()
+                        .id(client.getId())
+                        .companyName(client.getCompanyName())
+                        .status(ClientStatus.ACTIVE)
+                        .monthlyQuota(freePlan.getMonthlyQuota())
+                        .planName(PlanTier.FREE)
+                        .rateLimitPerMin(freePlan.getRateLimitPerMin())
+                        .build()));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, "%PDF-1.5\n%test".getBytes());
+
+        mockMvc.perform(multipart("/api/v1/documents/upload")
+                        .file(file)
+                        .header("X-API-KEY", rawKey))
+                .andExpect(status().isAccepted())
+                .andExpect(header().stringValues("X-RateLimit-Limit", "10"))
+                .andExpect(header().stringValues("X-RateLimit-Remaining", "9"));
+    }
 }
