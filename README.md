@@ -386,13 +386,14 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 403 | `ACCESS_DENIED` | The credentials are valid but do not give access to this endpoint |
 | 404 | `RESOURCE_NOT_FOUND` | The resource does not exist or does not belong to your client |
 | 404 | `ROUTE_NOT_FOUND` | The endpoint does not exist |
+| 405 | `METHOD_NOT_ALLOWED` | The endpoint exists but not for this HTTP method; the `Allow` header lists the ones it accepts |
 | 409 | `LAST_ACTIVE_KEY` | Revoking this key would leave the client with no active API key |
 | 413 | `FILE_TOO_LARGE` | The upload is over the size limit (10 MB per file, 50 MB per request) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The `Content-Type` header is not accepted by this endpoint |
 | 429 | `QUOTA_EXCEEDED` | The monthly document quota of your plan is used up |
 | 429 | `RATE_LIMIT_EXCEEDED` | Too many uploads in a minute (with `Retry-After`, see [Uploading a document](#uploading-a-document)), or too many failed admin login attempts |
 | 500 | `INTERNAL_SERVER_ERROR` | An unexpected error on the server; it is logged with the full stack trace |
-| 500 | `STORAGE_ERROR` | The file could not be stored or read |
+| 500 | `STORAGE_ERROR` | The file could not be stored or read; the cause is in the server log |
 | 500 | `SECURITY_ERROR` | A cryptographic operation, such as hashing, failed |
 | 503 | `RATE_LIMIT_UNAVAILABLE` | Redis, which the rate limiter depends on, is unreachable; retry later |
 
