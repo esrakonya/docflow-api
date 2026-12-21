@@ -328,9 +328,9 @@ Response:
     "totalAmount": 11247.00,
     "taxAmount": 1874.50,
     "lineItems": [
-      { "description": "A4 Fotokopi Kağıdı (5'li Paket)", "quantity": 10, "unitPrice": 145.00, "lineTotal": 1450.00 }
+      { "description": "A4 Fotokopi Kağıdı (5'li Paket)", "quantity": 10.00, "unitPrice": 145.00, "lineTotal": 1450.00 }
     ],
-    "confidence": 0.95
+    "confidence": 0.950
   },
   "warnings": []
 }
