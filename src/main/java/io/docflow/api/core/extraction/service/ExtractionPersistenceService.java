@@ -1,7 +1,9 @@
 package io.docflow.api.core.extraction.service;
 
 import io.docflow.api.core.document.entity.Document;
+import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.document.service.DocumentService;
+import io.docflow.api.core.document.service.WebhookOutbox;
 import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
 import io.docflow.api.core.extraction.entity.ExtractedData;
 import io.docflow.api.core.extraction.mapper.ExtractionMapper;
@@ -24,6 +26,7 @@ public class ExtractionPersistenceService {
     private final ExtractionValidator extractionValidator;
     private final ExtractionMapper extractionMapper;
     private final DocumentService documentService;
+    private final WebhookOutbox webhookOutbox;
 
     @Transactional
     public void save(UUID documentId, ExtractedInvoiceData dto, String rawJson) {
@@ -49,12 +52,18 @@ public class ExtractionPersistenceService {
 
         extractedDataRepository.save(entity);
 
+        DocumentStatus finalStatus;
         if (validation.isValid()) {
             documentService.markAsProcessed(documentId, OffsetDateTime.now());
+            finalStatus = DocumentStatus.PROCESSED;
             log.info("Document processed successfully: {}", documentId);
         } else {
             documentService.markAsNeedReview(documentId);
+            finalStatus = DocumentStatus.NEEDS_REVIEW;
             log.warn("Document requires manual review (NEEDS_REVIEW): {}", documentId);
         }
+
+        // Same transaction as the status: saved together or not at all.
+        webhookOutbox.queue(doc, finalStatus, dto, validation.warnings());
     }
 }
