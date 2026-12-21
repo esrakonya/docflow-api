@@ -544,11 +544,28 @@ Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) tha
 
 ## Known Limitations
 
-This project is under active development. Currently known gaps:
+Known gaps, so you can plan around them:
 
-- The initial admin user is seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD` with no forced password change on first login.
-- Uploaded files are not scanned for viruses/malware.
+**Security and accounts**
+- There is one admin account, named by `ADMIN_USERNAME`. There are no admin roles or additional admin users.
+- The admin password is changed only through `ADMIN_PASSWORD` and a restart; there is no password change in the app and no forced change on first login.
+- The failed-login counter is kept in memory: it resets on restart and each instance counts separately (see [Admin Panel](#admin-panel)).
+- Uploaded files are checked for type and size, but not scanned for viruses or malware.
+
+**Rate limiting**
+- Only the two upload endpoints are rate limited. Listing documents, reading a document's detail, `/me` and `/billing` are not.
+- The per-minute limit uses a fixed 60-second window. Around the end of a window a client can send up to twice the limit within a few seconds (the end of one window plus the start of the next).
+
+**Processing and webhooks**
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.
+- A webhook is retried 5 times with increasing delays. If every attempt fails, the failure is logged and the webhook is not sent again; there is no screen to see or resend failed webhooks. A client that missed one can read the document with `GET /api/v1/documents/{id}`.
+
+**API**
+- The API answers in JSON only. A request that accepts only another format (for example `Accept: application/xml`) can get a misleading error instead of `406 Not Acceptable`; send `Accept: application/json` or leave the header out.
+
+**Configuration**
+- Startup checks report one problem at a time: if both `JWT_SECRET` and `ADMIN_PASSWORD` are wrong, the second message appears only after the first is fixed.
+- Two internal timestamps (when an outbox message was created, when extracted data was last updated) are stored without a time zone, in the server's local time. They are not part of any API response. If the server's time zone changes, the nightly cleanup of processed outbox messages runs early or late by the difference between the two zones.
 
 Feedback is welcome.
 
