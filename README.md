@@ -380,7 +380,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 400 | `VALIDATION_FAILED` | One or more fields in the JSON body are invalid; `details` lists them |
 | 400 | `MALFORMED_REQUEST` | The body is missing or is not valid JSON |
 | 400 | `INVALID_PARAMETER` | A query or path parameter has the wrong type, for example a non-UUID document ID |
-| 400 | `MISSING_PARAMETER` | A required multipart part, such as `file`, is missing |
+| 400 | `MISSING_PARAMETER` | A required query parameter (such as `targetPlan`) or multipart part (such as `file`) is missing |
 | 401 | `AUTHENTICATION_REQUIRED` | No `X-API-KEY` header, or no `Authorization: Bearer` token on admin endpoints |
 | 401 | `INVALID_API_KEY` | The API key does not exist or has been revoked |
 | 401 | `CLIENT_NOT_ACTIVE` | The API key is valid but the client account is not active |
