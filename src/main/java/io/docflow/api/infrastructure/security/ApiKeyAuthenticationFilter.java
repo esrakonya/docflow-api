@@ -19,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 
 @Component
@@ -93,7 +94,9 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         long daysUntilExpiry = Duration.between(OffsetDateTime.now(), expiresAt).toDays();
         if (daysUntilExpiry >= 0 && daysUntilExpiry <= EXPIRY_WARNING_THRESHOLD_DAYS) {
             response.setHeader("X-API-Key-Expires-Soon", "true");
-            response.setHeader("X-API-Key-Expires-At", expiresAt.toString());
+            // Always UTC, like the JSON (spring.jackson.time-zone). toString() would use the
+            // server's offset and drop the seconds when they are zero.
+            response.setHeader("X-API-Key-Expires-At", DateTimeFormatter.ISO_INSTANT.format(expiresAt));
         }
     }
 }
