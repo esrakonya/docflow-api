@@ -1,5 +1,7 @@
 package io.docflow.api.infrastructure.security;
 
+import jakarta.servlet.Filter;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import jakarta.servlet.DispatcherType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -165,6 +167,25 @@ public class SecurityConfig {
         handlers.put(CsrfException.class, (request, response, ex) ->
                 response.sendRedirect(request.getContextPath() + loginUrl));
         return new DelegatingAccessDeniedHandler(handlers, new AccessDeniedHandlerImpl());
+    }
+
+    // Both filters are @Components (they need injected beans), and Spring Boot registers every
+    // Filter bean as a servlet filter for all requests. They must only run inside their own
+    // security chain, so that extra registration is switched off.
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterOutsideSecurityChains(JwtAuthenticationFilter filter) {
+        return disabledRegistration(filter);
+    }
+
+    @Bean
+    public FilterRegistrationBean<ApiKeyAuthenticationFilter> apiKeyFilterOutsideSecurityChains(ApiKeyAuthenticationFilter filter) {
+        return disabledRegistration(filter);
+    }
+
+    private static <T extends Filter> FilterRegistrationBean<T> disabledRegistration(T filter) {
+        FilterRegistrationBean<T> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
