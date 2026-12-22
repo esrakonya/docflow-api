@@ -1,2 +1,7 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# Left out of the buyer package (git archive): maintainer tooling, and the portfolio
+# LICENSE, which scripts/release.sh replaces with the buyer's license.
+/scripts/release.sh export-ignore
+/LICENSE export-ignore
