@@ -413,6 +413,8 @@ A server-rendered dashboard at `http://localhost:8080/dashboard` lets a client m
 
 **Logging in** (`GET /dashboard/login`): enter any one of your active API keys. This exchanges it for a session cookie - the key itself is never stored in the browser.
 
+Scripts can log in without the form: read a CSRF token from `GET /dashboard/csrf` (keep the session cookie it sets), then send `POST /dashboard/login` with `Content-Type: application/json`, the token in the header named by `headerName`, and `{"apiKey": "..."}`. A failed login answers `401` with the [standard error body](#error-responses) and the same codes as the API: `INVALID_API_KEY` or `CLIENT_NOT_ACTIVE`.
+
 Once logged in:
 
 | Page | URL | What it does |

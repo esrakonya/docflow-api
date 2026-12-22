@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.Optional;
 
 @Controller
 @RequestMapping("/dashboard")
@@ -30,9 +29,7 @@ public class DashboardPageController {
 
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public String handleLoginForm(@RequestParam String apiKey, HttpServletRequest httpRequest, Model model) {
-        Optional<ApiClientDto> clientDto = dashboardSessionService.login(apiKey, httpRequest);
-
-        if (clientDto.isEmpty()) {
+        if (!(dashboardSessionService.login(apiKey, httpRequest) instanceof DashboardSessionService.LoginResult.Success)) {
             model.addAttribute("error", "Invalid or inactive API key.");
             return "dashboard/login";
         }

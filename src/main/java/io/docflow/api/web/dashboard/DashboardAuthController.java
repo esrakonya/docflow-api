@@ -1,26 +1,20 @@
 package io.docflow.api.web.dashboard;
 
-import io.docflow.api.core.client.dto.ApiClientDto;
-import io.docflow.api.core.client.entity.ClientStatus;
-import io.docflow.api.core.client.service.ClientCacheService;
+import io.docflow.api.infrastructure.exception.ErrorResponse;
+import io.docflow.api.web.dashboard.DashboardSessionService.LoginResult;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/dashboard")
@@ -45,14 +39,18 @@ public class DashboardAuthController {
     }
 
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, String>> login(@Valid @RequestBody DashboardLoginRequest request, HttpServletRequest httpRequest) {
-        Optional<ApiClientDto> clientDto = dashboardSessionService.login(request.apiKey(), httpRequest);
+    public ResponseEntity<?> login(@Valid @RequestBody DashboardLoginRequest request, HttpServletRequest httpRequest) {
+        return switch (dashboardSessionService.login(request.apiKey(), httpRequest)) {
+            case LoginResult.Success success -> ResponseEntity.ok(Map.of("message", "Login successful"));
+            case LoginResult.UnknownKey unknown -> unauthorized("INVALID_API_KEY", "Invalid API Key");
+            case LoginResult.Inactive inactive -> unauthorized("CLIENT_NOT_ACTIVE", "API Key is " + inactive.status().name());
+        };
+    }
 
-        if (clientDto.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        return ResponseEntity.ok(Map.of("message", "Login successful"));
+    /** Same codes and messages as the API key filter, so a client handles both the same way. */
+    private static ResponseEntity<ErrorResponse> unauthorized(String code, String message) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse(code, message, OffsetDateTime.now(ZoneOffset.UTC), List.of()));
     }
 
     @PostMapping("/logout")
