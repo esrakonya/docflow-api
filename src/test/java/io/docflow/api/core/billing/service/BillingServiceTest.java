@@ -9,7 +9,7 @@ import io.docflow.api.core.billing.repository.PlanRepository;
 import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.repository.ApiClientRepository;
-import io.docflow.api.infrastructure.exception.PaymentProcessingException;
+import io.docflow.api.infrastructure.exception.BillingException;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,7 +79,7 @@ public class BillingServiceTest {
         givenClientWithoutSubscription(clientId);
         when(planRepository.findByName("GALAXY")).thenReturn(Optional.empty());
 
-        assertThrows(PaymentProcessingException.class,
+        assertThrows(BillingException.class,
                 () -> billingService.createCheckoutSession(clientDto, "GALAXY"));
     }
 
@@ -94,7 +94,7 @@ public class BillingServiceTest {
         givenClientWithoutSubscription(clientId);
         when(planRepository.findByName("FREE")).thenReturn(Optional.of(freePlan));
 
-        assertThrows(PaymentProcessingException.class,
+        assertThrows(BillingException.class,
                 () -> billingService.createCheckoutSession(clientDto, "FREE"));
     }
 
@@ -106,8 +106,8 @@ public class BillingServiceTest {
 
         when(stripeProperties.isConfigured()).thenReturn(false);
 
-        PaymentProcessingException exception = assertThrows(
-                PaymentProcessingException.class,
+        BillingException exception = assertThrows(
+                BillingException.class,
                 () -> billingService.createCheckoutSession(clientDto, "PRO")
         );
 
@@ -133,8 +133,8 @@ public class BillingServiceTest {
         when(stripeProperties.isConfigured()).thenReturn(true);
         when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
 
-        PaymentProcessingException exception = assertThrows(
-                PaymentProcessingException.class,
+        BillingException exception = assertThrows(
+                BillingException.class,
                 () -> billingService.createCheckoutSession(clientDto, "ENTERPRISE")
         );
 
@@ -201,7 +201,7 @@ public class BillingServiceTest {
         when(stripeProperties.isConfigured()).thenReturn(true);
         when(apiClientRepository.findById(clientId)).thenReturn(Optional.of(client));
 
-        assertThrows(PaymentProcessingException.class,
+        assertThrows(BillingException.class,
                 () -> billingService.createPortalSession(clientDto));
     }
 
@@ -213,8 +213,8 @@ public class BillingServiceTest {
 
         when(stripeProperties.isConfigured()).thenReturn(false);
 
-        PaymentProcessingException exception = assertThrows(
-                PaymentProcessingException.class,
+        BillingException exception = assertThrows(
+                BillingException.class,
                 () -> billingService.createPortalSession(clientDto)
         );
 

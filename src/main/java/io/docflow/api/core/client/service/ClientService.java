@@ -11,7 +11,6 @@ import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.core.client.repository.ApiClientRepository;
 import io.docflow.api.core.client.repository.ApiKeyRepository;
 import io.docflow.api.core.document.mapper.DocumentMapper;
-import io.docflow.api.infrastructure.exception.PaymentProcessingException;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import io.docflow.api.infrastructure.util.ApiKeyGenerator;
 import io.docflow.api.infrastructure.util.HashUtils;
@@ -41,7 +40,7 @@ public class ClientService {
         Plan freePlan = planRepository.findByName(PlanTier.FREE)
                 .orElseThrow(() -> {
                     log.error("CRITICAL: Default FREE plan not found in database!");
-                    return new PaymentProcessingException("System configuration error: Default subscription tier missing.");
+                    return new IllegalStateException("System configuration error: Default subscription tier missing.");
                 });
 
         String rawKey = ApiKeyGenerator.generateRawKey();

@@ -5,7 +5,8 @@ import io.docflow.api.core.billing.entity.Plan;
 import io.docflow.api.core.billing.repository.PlanRepository;
 import io.docflow.api.core.billing.service.BillingService;
 import io.docflow.api.core.client.dto.ApiClientDto;
-import io.docflow.api.infrastructure.exception.PaymentProcessingException;
+import io.docflow.api.infrastructure.exception.BillingException;
+import io.docflow.api.infrastructure.exception.BillingMessages;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -62,9 +63,13 @@ public class DashboardBillingController {
         try {
             String checkoutUrl = billingService.createCheckoutSession(currentClient, targetPlan);
             return "redirect:" + checkoutUrl;
-        } catch (StripeException | PaymentProcessingException e) {
+        } catch (BillingException e) {
             log.warn("Checkout session creation failed for client {}: {}", currentClient.getId(), e.getMessage());
             redirectAttributes.addFlashAttribute("error", "Could not start checkout: " + e.getMessage());
+            return "redirect:/dashboard/billing";
+        } catch (StripeException e) {
+            log.error("Stripe checkout failed for client {}: {}", currentClient.getId(), e.getMessage());
+            redirectAttributes.addFlashAttribute("error", "Could not start checkout: " + BillingMessages.PROVIDER_ERROR);
             return "redirect:/dashboard/billing";
         }
     }
@@ -77,9 +82,13 @@ public class DashboardBillingController {
         try {
             String portalUrl = billingService.createPortalSession(currentClient);
             return "redirect:" + portalUrl;
-        } catch (StripeException | PaymentProcessingException e) {
+        } catch (BillingException e) {
             log.warn("Portal session creation failed for client {}: {}", currentClient.getId(), e.getMessage());
             redirectAttributes.addFlashAttribute("error", "Could not open billing portal: " + e.getMessage());
+            return "redirect:/dashboard/billing";
+        } catch (StripeException e) {
+            log.error("Stripe portal failed for client {}: {}", currentClient.getId(), e.getMessage());
+            redirectAttributes.addFlashAttribute("error", "Could not open billing portal: " + BillingMessages.PROVIDER_ERROR);
             return "redirect:/dashboard/billing";
         }
     }

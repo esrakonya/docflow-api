@@ -13,7 +13,6 @@ import io.docflow.api.core.billing.repository.ProcessedStripeEventRepository;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.repository.ApiClientRepository;
 import io.docflow.api.core.client.service.ClientCacheService;
-import io.docflow.api.infrastructure.exception.PaymentProcessingException;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -94,7 +93,7 @@ public class StripeEventHandlerService {
             if (PAID_STATUSES.contains(subscriptionStatus)) {
                 String priceId = subscription.getItems().getData().get(0).getPrice().getId();
                 Plan plan = planRepository.findByStripePriceId(priceId)
-                        .orElseThrow(() -> new PaymentProcessingException("Plan not found for price: " + priceId));
+                        .orElseThrow(() -> new IllegalStateException("Plan not found for price: " + priceId));
                 client.setPlan(plan);
                 client.setStripeCustomerId(subscription.getCustomer());
                 client.setStripeSubscriptionId(subscription.getId());
@@ -110,7 +109,7 @@ public class StripeEventHandlerService {
                             subscription.getId(), client.getId(), client.getStripeSubscriptionId());
                 } else {
                     client.setPlan(planRepository.findByName(PlanTier.FREE)
-                            .orElseThrow(() -> new PaymentProcessingException("System configuration error: Default subscription tier missing.")));
+                            .orElseThrow(() -> new IllegalStateException("System configuration error: Default subscription tier missing.")));
                     client.setStripeSubscriptionId(null);
                     log.info("Client {} moved to FREE (subscription {} is {}, via {})",
                             client.getId(), subscription.getId(), subscriptionStatus, eventType);
