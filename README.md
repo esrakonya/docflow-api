@@ -526,7 +526,9 @@ import hashlib, hmac
 def is_valid(raw_body: bytes, signature: str, webhook_secret: str) -> bool:
     expected = hmac.new(webhook_secret.encode(), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature)
-``` If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
+```
+
+If delivery fails (e.g. the target server is unreachable), the system retries a few times with increasing delays; if all attempts fail, the error is logged.
 
 A document can produce more than one webhook. If it lands in `NEEDS_REVIEW` and an admin corrects it, a second webhook is sent with `status: "PROCESSED"` and the corrected `result`. Retries can also deliver the same webhook twice. Treat `documentId` as the key: update the record you already have instead of inserting a new one.
 

@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to DocFlow API are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## 1.0.0 — 2026-12-22
+
+First release.
+
+- AI data extraction from PNG, JPEG, and PDF invoices, with Anthropic Claude or Google Gemini chosen by configuration
+- Asynchronous processing over Kafka, with retries and a dead-letter topic; results and webhooks are written through a transactional outbox, so neither is lost if Kafka is briefly down
+- HMAC-SHA256 signed webhooks with retries and SSRF protection
+- API key authentication with key rotation, labels, expiry warnings, and a guard against revoking a client's last active key
+- Plan-based monthly quotas and per-minute rate limits (`FREE` / `PRO` / `ENTERPRISE`), with `X-RateLimit-*` and `Retry-After` headers
+- Stripe billing: Checkout, Customer Portal, and webhook-driven plan sync that is safe against out-of-order events
+- Client dashboard (usage, API keys, billing) and a separate admin panel, each with its own login
+- A standard JSON error body for every API error, with stable error codes and UTC timestamps
+- MinIO (S3-compatible) or local disk storage
+- Docker Compose setup for the app and its services; the app refuses to start with missing or example secrets
