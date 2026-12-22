@@ -1,12 +1,13 @@
-# Docflow API
+# DocFlow API
 
-Docflow API is a REST API that extracts structured data (vendor name, invoice number, amount, VAT, line items, etc.) from invoices and other documents using AI (Anthropic Claude or Google Gemini). Processing after upload is handled asynchronously via Kafka, and the result is optionally reported back through a signed webhook.
+DocFlow API is a REST API that extracts structured data (vendor name, invoice number, amount, VAT, line items, etc.) from invoices and other documents using AI (Anthropic Claude or Google Gemini). Processing after upload is handled asynchronously via Kafka, and the result is optionally reported back through a signed webhook.
 
 On top of the extraction pipeline, the project is a small SaaS in its own right: plan-based quotas and rate limits, Stripe billing (checkout + customer portal + webhook-driven subscription lifecycle), API key rotation, and a session-authenticated, browser-facing client dashboard.
 
 ## Table of Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
@@ -35,6 +36,29 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 -  A separate **admin panel** with its own browser login, for browsing all clients' documents, their processing status and validation warnings
 -  Swappable file storage between MinIO (S3-compatible) and local disk
 
+## Screenshots
+
+The companies and invoices below are made up. The invoices were uploaded through the API and read by the real extraction pipeline; the numbers on the screens are what it extracted.
+
+**Admin panel: an extracted invoice, with a form to correct it**
+
+![Invoice details in the admin panel: summary, line items, confidence and a correction form](docs/images/admin-document-detail.png)
+
+**Admin panel: every client's uploads and their processing status**
+
+![Admin panel list of uploaded documents with status and a "Needs review" filter](docs/images/admin-documents.png)
+
+**Client dashboard: usage, API keys and billing**
+
+![Client dashboard usage overview: plan, used credits, remaining and monthly limit](docs/images/dashboard-usage.png)
+
+![Client dashboard API keys page: create, list and revoke keys](docs/images/dashboard-keys.png)
+
+![Client dashboard billing page: current plan and upgrade options](docs/images/dashboard-billing.png)
+
+**Swagger UI (admin login required)**
+
+![Swagger UI listing the API endpoints](docs/images/swagger-ui.png)
 
 ## Architecture
 
