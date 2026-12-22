@@ -9,7 +9,7 @@ import io.docflow.api.core.billing.repository.PlanRepository;
 import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.entity.ApiClient;
 import io.docflow.api.core.client.repository.ApiClientRepository;
-import io.docflow.api.infrastructure.exception.PaymentProcessingException;
+import io.docflow.api.infrastructure.exception.BillingException;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,14 +36,14 @@ public class BillingService {
                 () -> new ResourceNotFoundException("Client", "id", clientDto.getId()));
 
         if (client.getStripeSubscriptionId() != null) {
-            throw new PaymentProcessingException("You already have an active subscription. Use the billing portal to change your plan.");
+            throw BillingException.subscriptionExists();
         }
 
         Plan plan = planRepository.findByName(targetPlanName)
-                .orElseThrow(() -> new PaymentProcessingException("Plan not found: " + targetPlanName));
+                .orElseThrow(() -> BillingException.invalidPlan("Plan not found: " + targetPlanName));
 
         if (plan.getStripePriceId() == null) {
-            throw new PaymentProcessingException("This plan is not available for purchase.");
+            throw BillingException.invalidPlan("This plan is not available for purchase.");
         }
 
         SessionCreateParams params = SessionCreateParams.builder()
@@ -72,7 +72,7 @@ public class BillingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Client", "id", clientDto.getId()));
 
         if (client.getStripeCustomerId() == null) {
-            throw new PaymentProcessingException("No billing account found. Subscribe to a paid plan first.");
+            throw BillingException.noBillingAccount();
         }
 
         com.stripe.param.billingportal.SessionCreateParams params = com.stripe.param.billingportal.SessionCreateParams.builder()
@@ -87,9 +87,7 @@ public class BillingService {
 
     private void requireStripeConfigured() {
         if (!stripeProperties.isConfigured()) {
-            throw new PaymentProcessingException(
-                    "Stripe billing is not configured. Please contact the administrator."
-            );
+            throw BillingException.notConfigured();
         }
     }
 }

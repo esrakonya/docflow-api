@@ -383,6 +383,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 400 | `MALFORMED_REQUEST` | The body is missing or is not valid JSON |
 | 400 | `INVALID_PARAMETER` | A query or path parameter has the wrong type, for example a non-UUID document ID |
 | 400 | `MISSING_PARAMETER` | A required query parameter (such as `targetPlan`) or multipart part (such as `file`) is missing |
+| 400 | `INVALID_PLAN` | `targetPlan` is not a known plan, or the plan cannot be bought (for example `FREE`, or a plan whose Stripe price is not set) |
 | 401 | `AUTHENTICATION_REQUIRED` | No `X-API-KEY` header, or no `Authorization: Bearer` token on admin endpoints |
 | 401 | `INVALID_API_KEY` | The API key does not exist or has been revoked |
 | 401 | `CLIENT_NOT_ACTIVE` | The API key is valid but the client account is not active |
@@ -390,12 +391,13 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 401 | `INVALID_TOKEN` | The admin JWT is malformed or its signature is wrong |
 | 401 | `TOKEN_REVOKED` | The admin JWT was valid, but the admin password has changed since or the admin no longer exists; log in again |
 | 401 | `INVALID_CREDENTIALS` | Wrong admin username or password at `POST /api/v1/auth/login` |
-| 402 | `PAYMENT_PROCESSING_FAILED` | A billing action cannot be done, for example subscribing while a subscription is already active |
 | 403 | `ACCESS_DENIED` | The credentials are valid but do not give access to this endpoint |
 | 404 | `RESOURCE_NOT_FOUND` | The resource does not exist or does not belong to your client |
 | 404 | `ROUTE_NOT_FOUND` | The endpoint does not exist |
 | 405 | `METHOD_NOT_ALLOWED` | The endpoint exists but not for this HTTP method; the `Allow` header lists the ones it accepts |
 | 409 | `LAST_ACTIVE_KEY` | Revoking this key would leave the client with no active API key |
+| 409 | `SUBSCRIPTION_EXISTS` | An upgrade was requested while a subscription is already active; use the billing portal to change plans |
+| 409 | `NO_BILLING_ACCOUNT` | The billing portal was requested before the client has ever subscribed |
 | 413 | `FILE_TOO_LARGE` | The upload is over the size limit (10 MB per file, 50 MB per request) |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | The `Content-Type` header is not accepted by this endpoint |
 | 429 | `QUOTA_EXCEEDED` | The monthly document quota of your plan is used up |
@@ -403,7 +405,9 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 500 | `INTERNAL_SERVER_ERROR` | An unexpected error on the server; it is logged with the full stack trace |
 | 500 | `STORAGE_ERROR` | The file could not be stored or read; the cause is in the server log |
 | 500 | `SECURITY_ERROR` | A cryptographic operation, such as hashing, failed |
+| 502 | `PAYMENT_PROVIDER_ERROR` | Stripe could not complete the request (a network or Stripe-side problem); try again later |
 | 503 | `RATE_LIMIT_UNAVAILABLE` | Redis, which the rate limiter depends on, is unreachable; retry later |
+| 503 | `BILLING_NOT_CONFIGURED` | Stripe keys are not set on this server |
 
 Errors with status 500 and 503 are server problems, not mistakes in the request. Retrying with a delay is safe for 503; for 500, check the server logs.
 

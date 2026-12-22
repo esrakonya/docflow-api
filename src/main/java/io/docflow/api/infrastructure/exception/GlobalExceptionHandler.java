@@ -1,5 +1,7 @@
 package io.docflow.api.infrastructure.exception;
 
+import com.stripe.exception.StripeException;
+
 import io.docflow.api.core.client.dto.RateLimitStatus;
 import io.docflow.api.infrastructure.util.RateLimitHeaders;
 import lombok.extern.slf4j.Slf4j;
@@ -154,15 +156,22 @@ public class GlobalExceptionHandler {
                 ex.getMessage(), List.of());
     }
 
-    @ExceptionHandler(PaymentProcessingException.class)
-    public ResponseEntity<ErrorResponse> handlePaymentException(PaymentProcessingException ex) {
-        log.error("Payment/Billing Error: {}", ex.getMessage());
-        return buildResponse(
-                HttpStatus.PAYMENT_REQUIRED,
-                "PAYMENT_PROCESSING_FAILED",
-                ex.getMessage(),
-                List.of("Verify your subscription or contact billing support.")
-        );
+    @ExceptionHandler(BillingException.class)
+    public ResponseEntity<ErrorResponse> handleBillingException(BillingException ex) {
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("Billing unavailable: {}", ex.getMessage());
+        } else {
+            log.warn("Billing request rejected ({}): {}", ex.getCode(), ex.getMessage());
+        }
+        return buildResponse(ex.getStatus(), ex.getCode(), ex.getMessage(), List.of());
+    }
+
+    /** Stripe's own message can name hosts or settings; it goes to the log, not to the client. */
+    @ExceptionHandler(StripeException.class)
+    public ResponseEntity<ErrorResponse> handleStripeException(StripeException ex) {
+        log.error("Stripe request failed: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_GATEWAY, "PAYMENT_PROVIDER_ERROR",
+                BillingMessages.PROVIDER_ERROR, List.of());
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
