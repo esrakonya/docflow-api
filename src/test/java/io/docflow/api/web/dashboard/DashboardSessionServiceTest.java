@@ -46,7 +46,8 @@ class DashboardSessionServiceTest {
 
         when(clientCacheService.getClientByApiKey("valid-key")).thenReturn(Optional.of(client));
 
-        assertThat(dashboardSessionService.login("valid-key", request)).isPresent();
+        assertThat(dashboardSessionService.login("valid-key", request))
+                .isInstanceOf(DashboardSessionService.LoginResult.Success.class);
 
         assertThat(request.getSession(false).getId()).isNotEqualTo(idBeforeLogin);
     }

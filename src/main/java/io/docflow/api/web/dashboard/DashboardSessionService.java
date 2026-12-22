@@ -24,18 +24,29 @@ public class DashboardSessionService {
     private final ClientCacheService clientCacheService;
 
     /**
+     * What a login attempt came to. The service only says why a login failed; each caller
+     * decides how to show it (the HTML form, the JSON endpoint).
+     */
+    public sealed interface LoginResult {
+        record Success(ApiClientDto client) implements LoginResult { }
+        record UnknownKey() implements LoginResult { }
+        record Inactive(ClientStatus status) implements LoginResult { }
+    }
+
+    /**
      * Validates a raw API key and, if valid and active, establishes an
      * authenticated browser session for it.
      */
-    public Optional<ApiClientDto> login(String rawApiKey, HttpServletRequest httpRequest) {
-        Optional<ApiClientDto> clientDtoOpt = clientCacheService.getClientByApiKey(rawApiKey)
-                .filter(dto -> dto.getStatus() == ClientStatus.ACTIVE);
-
-        if (clientDtoOpt.isEmpty()) {
-            return Optional.empty();
+    public LoginResult login(String rawApiKey, HttpServletRequest httpRequest) {
+        Optional<ApiClientDto> found = clientCacheService.getClientByApiKey(rawApiKey);
+        if (found.isEmpty()) {
+            return new LoginResult.UnknownKey();
         }
 
-        ApiClientDto clientDto = clientDtoOpt.get();
+        ApiClientDto clientDto = found.get();
+        if (clientDto.getStatus() != ClientStatus.ACTIVE) {
+            return new LoginResult.Inactive(clientDto.getStatus());
+        }
 
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 clientDto, null, Collections.singletonList(new SimpleGrantedAuthority("ROLE_CLIENT")));
@@ -48,7 +59,7 @@ public class DashboardSessionService {
         httpRequest.changeSessionId();
         session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
 
-        return Optional.of(clientDto);
+        return new LoginResult.Success(clientDto);
     }
 
     public void logout(HttpServletRequest httpRequest) {
