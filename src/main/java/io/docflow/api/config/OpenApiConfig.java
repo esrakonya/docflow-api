@@ -15,7 +15,7 @@ public class OpenApiConfig {
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Docflow AI API")
+                        .title("DocFlow API")
                         .version("1.0")
                         .description("AI-Powered Document Processing Service"))
                 .addSecurityItem(new SecurityRequirement().addList("ApiKeyAuth"))

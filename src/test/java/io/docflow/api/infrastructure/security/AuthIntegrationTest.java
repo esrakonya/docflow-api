@@ -210,7 +210,7 @@ class AuthIntegrationTest {
         ResponseEntity<String> response = followRedirects(restTemplate.getForEntity("/dashboard/keys", String.class));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).contains("Sign in to docFlow");
+        assertThat(response.getBody()).contains("Sign in to DocFlow API");
     }
 
     @Test
@@ -259,7 +259,7 @@ class AuthIntegrationTest {
         // 5. The exact same cookie no longer opens the protected page.
         ResponseEntity<String> afterLogout = followRedirects(restTemplate.exchange(
                 "/dashboard/keys", HttpMethod.GET, new HttpEntity<>(pageHeaders), String.class));
-        assertThat(afterLogout.getBody()).contains("Sign in to docFlow");
+        assertThat(afterLogout.getBody()).contains("Sign in to DocFlow API");
     }
 
     // ------------------------------------------------------------------

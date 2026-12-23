@@ -99,8 +99,9 @@ missing = sorted(set(re.findall(r'href="#([^"]+)"', body)) - set(re.findall(r' i
 if missing:
     sys.exit("release: documentation links with no target: " + ", ".join(missing))
 
-# Links to files in the package (LICENSE, .env.example, ...) point one folder up from documentation/.
-body = re.sub(r'href="(?!https?:|#|mailto:)([^"]+)"', r'href="../\1"', body)
+# Links and images that point at files in the package (LICENSE, docs/images/...) are
+# one folder up from documentation/.
+body = re.sub(r'(href|src)="(?!https?:|#|mailto:)([^"]+)"', r'\1="../\2"', body)
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -142,6 +143,18 @@ for required in README.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.txt .env.exam
   [[ -e "$NAME/$required" ]] || problems+=("missing: $required")
 done
 grep -q "esrakonya/docflow-api.git" "$NAME/README.md" && problems+=("README still tells the buyer to git clone")
+# Every local link and image in the offline documentation must point at a file in the package.
+while IFS= read -r ref; do problems+=("documentation points at a missing file: $ref"); done < <(
+  python3 -I - "$NAME/documentation/index.html" <<'PY'
+import sys, re, os
+from urllib.parse import unquote
+page = sys.argv[1]
+html = open(page, encoding="utf-8").read()
+for ref in sorted(set(re.findall(r'(?:href|src)="(?!https?:|#|mailto:)([^"#]+)', html))):
+    if not os.path.exists(os.path.join(os.path.dirname(page), unquote(ref))):
+        print(ref)
+PY
+)
 git -C "$REPO" show "$TAG:LICENSE" | cmp -s - "$NAME/LICENSE" && problems+=("LICENSE is still the portfolio license")
 if [[ ${#problems[@]} -gt 0 ]]; then
   printf 'release: %s\n' "${problems[@]}" >&2
