@@ -53,6 +53,25 @@ class StartupSecretsValidatorTest {
                 .doesNotThrowAnyException();
     }
 
+    // The database and MinIO passwords: the old .env.example and docker-compose.yml shipped
+    // "password" and "minioadminpassword", so those are known to everyone who has the package.
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "${SPRING_DATASOURCE_PASSWORD}", "password", "minioadmin",
+            "minioadminpassword", "elevenchars"})
+    void rejectsServicePasswordsThatAreMissingKnownOrShort(String password) {
+        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("SPRING_DATASOURCE_PASSWORD", password))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("SPRING_DATASOURCE_PASSWORD")
+                .hasMessageContaining("openssl rand -hex 24");
+    }
+
+    @Test
+    void acceptsAServicePasswordOfTwelveCharacters() {
+        assertThatCode(() -> StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY", "twelve-chars"))
+                .doesNotThrowAnyException();
+    }
+
     // The template ships in the public repo: whatever it contains must never start the app.
     @Test
     void theEnvExampleCannotStartTheApp() throws IOException {
@@ -62,6 +81,12 @@ class StartupSecretsValidatorTest {
         assertThatThrownBy(() -> StartupSecretsValidator.validateAdminPassword(example.getProperty("ADMIN_PASSWORD")))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> StartupSecretsValidator.validateJwtSecret(example.getProperty("JWT_SECRET")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("SPRING_DATASOURCE_PASSWORD",
+                example.getProperty("SPRING_DATASOURCE_PASSWORD")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY",
+                example.getProperty("MINIO_SECRET_KEY")))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
