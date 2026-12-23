@@ -1,52 +1,50 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Dashboard | DocFlow API</title>
-    <style>
-        body { font-family: system-ui, sans-serif; background: #f5f5f7; margin: 0; }
-        header { background: #111; color: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
-        header form { margin: 0; }
-        header button { background: none; border: 1px solid #555; color: #fff; padding: 0.4rem 0.9rem; border-radius: 6px; cursor: pointer; }
-        nav { max-width: 800px; margin: 1.5rem auto 0; padding: 0 1rem; display: flex; gap: 1.5rem; }
-        nav a { color: #555; text-decoration: none; font-size: 0.9rem; padding-bottom: 0.4rem; border-bottom: 2px solid transparent; }
-        nav a.active { color: #111; font-weight: 600; border-bottom-color: #111; }
-        main { max-width: 800px; margin: 0 auto 2rem; padding: 1.5rem 1rem 0; }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
-        .stat-card { background: #fff; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
-        .stat-card .label { font-size: 0.8rem; color: #777; margin-bottom: 0.4rem; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
 <body>
-<header>
-    <span th:text="${companyName}">Company</span>
-    <form th:action="@{/dashboard/logout-page}" method="post">
-        <button type="submit">Sign out</button>
-    </form>
-</header>
-<nav>
-    <a th:href="@{/dashboard}" class="active">Usage overview</a>
-    <a th:href="@{/dashboard/keys}">API Keys</a>
-    <a th:href="@{/dashboard/billing}">Billing</a>
-</nav>
-<main>
-    <h1>Usage overview</h1>
+<th:block th:replace="~{fragments/layout :: clientHeader('usage')}"></th:block>
+
+<main class="container container-narrow"
+      th:with="rawPercent=${usage.monthlyLimit > 0 ? usage.usedCredits * 100 / usage.monthlyLimit : 0},
+               percent=${rawPercent > 100 ? 100 : rawPercent}">
+    <div class="page-header">
+        <div>
+            <h1>Usage overview</h1>
+            <p>Documents processed this month. The count starts again on the 1st of each month.</p>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="card-body">
+            <div class="quota-head">
+                <div class="quota-figure">
+                    <strong th:text="${usage.usedCredits}">0</strong>
+                    <span class="muted" th:text="'of ' + ${usage.monthlyLimit} + ' documents used'">of 100 documents used</span>
+                </div>
+                <span class="badge badge-primary" th:text="${usage.planName} + ' plan'">FREE plan</span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Monthly quota used"
+                 th:attr="aria-valuenow=${percent}" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar"
+                     th:classappend="${percent >= 100} ? 'danger' : (${percent >= 80} ? 'warning' : '')"
+                     th:style="'width: ' + ${percent} + '%'"></div>
+            </div>
+        </div>
+    </section>
+
     <div class="stats">
-        <div class="stat-card">
-            <div class="label">Plan</div>
-            <div class="value" th:text="${usage.planName}">FREE</div>
+        <div class="card stat">
+            <div class="stat-label">Remaining this month</div>
+            <div class="stat-value" th:text="${usage.remainingCredits}">0</div>
         </div>
-        <div class="stat-card">
-            <div class="label">Used credits</div>
-            <div class="value" th:text="${usage.usedCredits}">0</div>
+        <div class="card stat">
+            <div class="stat-label">Monthly limit</div>
+            <div class="stat-value" th:text="${usage.monthlyLimit}">0</div>
         </div>
-        <div class="stat-card">
-            <div class="label">Remaining</div>
-            <div class="value" th:text="${usage.remainingCredits}">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">Monthly limit</div>
-            <div class="value" th:text="${usage.monthlyLimit}">0</div>
+        <div class="card stat">
+            <div class="stat-label">Upload rate limit</div>
+            <div class="stat-value" th:text="${usage.rateLimitPerMinute}">0</div>
+            <div class="stat-note">requests per minute</div>
         </div>
     </div>
 </main>
