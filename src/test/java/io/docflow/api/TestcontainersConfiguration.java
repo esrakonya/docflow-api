@@ -16,7 +16,7 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     public PostgreSQLContainer<?> postgreSQLContainer() {
-        // The app refuses short or known database passwords (DatabasePasswordCheck).
+        // The app refuses short or known database passwords (StartupSecretsCheck).
         return new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"))
                 .withPassword("testcontainers-db-password");
     }

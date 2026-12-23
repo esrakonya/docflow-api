@@ -1,7 +1,5 @@
 package io.docflow.api.infrastructure.security;
 
-import io.docflow.api.config.StartupSecretsValidator;
-import jakarta.annotation.PostConstruct;
 import io.docflow.api.core.admin.entity.AdminUser;
 import io.docflow.api.core.admin.repository.AdminUserRepository;
 import io.docflow.api.core.admin.service.AdminSeedService;
@@ -10,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import io.docflow.api.config.StartupSecretsCheck;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
  * find-or-create decision to {@link AdminSeedService}, which holds the testable logic.
  */
 @Component
+@DependsOn(StartupSecretsCheck.BEAN_NAME)
 @RequiredArgsConstructor
 @Slf4j
 public class AdminUserInitializer implements CommandLineRunner {
@@ -28,12 +29,6 @@ public class AdminUserInitializer implements CommandLineRunner {
 
     @Value("${app.admin.password}")
     private String adminPassword;
-
-    /** Runs while the context starts, before the app accepts requests. */
-    @PostConstruct
-    void checkPassword() {
-        StartupSecretsValidator.validateAdminPassword(adminPassword);
-    }
 
     @Override
     public void run(String... args) {

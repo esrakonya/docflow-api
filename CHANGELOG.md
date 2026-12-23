@@ -15,4 +15,4 @@ First release.
 - Client dashboard (usage, API keys, billing) and a separate admin panel, each with its own login; every page uses one stylesheet served by the app, with nothing loaded from a CDN
 - A standard JSON error body for every API error, with stable error codes and UTC timestamps
 - MinIO (S3-compatible) or local disk storage
-- Docker Compose setup for the app and its services; only the app is reachable from the network, the database and storage passwords come from `.env`, and the app refuses to start with missing or example secrets
+- Docker Compose setup for the app and its services; only the app is reachable from the network, the database and storage passwords come from `.env`, and the app refuses to start with missing or example secrets, listing all of them at once

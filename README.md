@@ -127,7 +127,7 @@ Open `.env` and fill in:
 - **`JWT_SECRET`**: paste the output of `openssl rand -base64 48`.
 - **`SPRING_DATASOURCE_PASSWORD`** and **`MINIO_SECRET_KEY`**: the database and file storage passwords, at least 12 characters each. Paste the output of `openssl rand -hex 24` into each (run it twice, so they differ). `docker-compose.yml` gives the same values to Postgres and MinIO, so the app and the services always agree.
 
-The app refuses to start, and says which variable is wrong, while any of these is missing or still an example value. Everything else has working defaults for this Docker setup; see [Environment Variables](#environment-variables). Stripe is optional and stays empty unless you set up [Billing](#billing).
+The app refuses to start while any of these is missing or still an example value. It lists every wrong variable at once, under `APPLICATION FAILED TO START` in the log (`docker compose logs app`), so you can fix them all before the next start. Everything else has working defaults for this Docker setup; see [Environment Variables](#environment-variables). Stripe is optional and stays empty unless you set up [Billing](#billing).
 
 > This step must come before step 3: `docker-compose.yml` reads `.env` via `env_file`, and `docker compose up` refuses to start if the file is missing.
 
@@ -602,7 +602,6 @@ Known gaps, so you can plan around them:
 - The API answers in JSON only. A request that accepts only another format (for example `Accept: application/xml`) can get a misleading error instead of `406 Not Acceptable`; send `Accept: application/json` or leave the header out.
 
 **Configuration**
-- Startup checks report one problem at a time: if both `JWT_SECRET` and `ADMIN_PASSWORD` are wrong, the second message appears only after the first is fixed.
 - Two internal timestamps (when an outbox message was created, when extracted data was last updated) are stored without a time zone, in the server's local time. They are not part of any API response. If the server's time zone changes, the nightly cleanup of processed outbox messages runs early or late by the difference between the two zones.
 
 Feedback is welcome.

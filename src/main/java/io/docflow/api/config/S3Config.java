@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.DependsOn;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
@@ -22,12 +23,12 @@ import java.net.URI;
 @Slf4j
 public class S3Config {
     @Bean
+    @DependsOn(StartupSecretsCheck.BEAN_NAME)
     public S3Client s3Client(
             @Value("${storage.minio.endpoint}") String endpoint,
             @Value("${storage.minio.access-key}") String accessKey,
             @Value("${storage.minio.secret-key}") String secretKey
     ) {
-        StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY", secretKey);
         return S3Client.builder()
                 .endpointOverride(URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(
