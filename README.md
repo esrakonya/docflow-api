@@ -30,7 +30,7 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 -  Kafka-based asynchronous processing with automatic retries and a dead-letter topic (DLT) for fault tolerance
 -  HMAC-SHA256 signed webhook notifications (with retry)
 -  API key authentication with **key rotation**: a client can hold several active keys at once, each labeled, individually revocable, with a safeguard against revoking a client's last active key
--  Per-minute rate limiting (Redis) and monthly usage quotas, both plan-driven (`FREE` / `PRO` / `ENTERPRISE`)
+-  Per-minute rate limiting (Redis), with separate limits for uploads and for every other API call, and monthly usage quotas, all plan-driven (`FREE` / `PRO` / `ENTERPRISE`)
 -  **Stripe billing**: hosted Checkout for upgrades, the Stripe Customer Portal for self-service subscription management, and a webhook handler that keeps a client's plan in sync with their subscription state
 -  A session-authenticated, server-rendered (Thymeleaf) **client dashboard** - usage overview, API key management, and billing, all behind a login backed by the client's own API key
 -  A separate **admin panel** with its own browser login, for browsing all clients' documents, their processing status and validation warnings
@@ -258,7 +258,7 @@ Response:
 
 > ⚠️ `rawApiKey` is shown only once in this response — the server only stores its hash. If you lose it, issue a new one (see below) rather than re-registering.
 
-New clients start on the `FREE` plan (100 requests/month, 5 requests/minute). `PRO` (1,000/month, 60/min) and `ENTERPRISE` (10,000/month, 500/min) are available via [Billing](#billing).
+New clients start on the `FREE` plan (100 documents/month, 5 uploads and 60 other API calls per minute). `PRO` (1,000/month, 60 uploads and 600 calls per minute) and `ENTERPRISE` (10,000/month, 500 uploads and 3,000 calls per minute) are available via [Billing](#billing).
 
 ### Managing API keys
 
@@ -316,9 +316,11 @@ X-RateLimit-Limit: 5
 X-RateLimit-Remaining: 4
 X-RateLimit-Reset: 42
 ```
-`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. An upload that is rejected after the check (for example `400` for an unsupported file) still counts, and its response carries the same headers. Only the two upload endpoints are rate limited.
+`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. An upload that is rejected after the check (for example `400` for an unsupported file) still counts, and its response carries the same headers.
 
-When the limit is used up, the upload is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header giving the seconds to wait. Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
+Every other API-key call (listing and reading documents, `/me/**`, `/billing/**`) has its own per-minute limit and its own count: FREE 60, PRO 600, ENTERPRISE 3,000. Polling a document for its result therefore never uses up your uploads. These responses carry the same `X-RateLimit-*` headers, describing this limit, and a call that is rejected later (for example `404` for an unknown document id) still counts. Over the limit, the answer is the same `429 RATE_LIMIT_EXCEEDED` with `Retry-After` described below. If Redis is unreachable, these calls go through without a limit and without the headers, while uploads are refused with `503 RATE_LIMIT_UNAVAILABLE`: an upload costs an AI call, reading a result does not.
+
+When a limit is used up, the request is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header giving the seconds to wait. Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
 
 ### Batch upload
 
@@ -435,7 +437,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 500 | `STORAGE_ERROR` | The file could not be stored or read; the cause is in the server log |
 | 500 | `SECURITY_ERROR` | A cryptographic operation, such as hashing, failed |
 | 502 | `PAYMENT_PROVIDER_ERROR` | Stripe could not complete the request (a network or Stripe-side problem); try again later |
-| 503 | `RATE_LIMIT_UNAVAILABLE` | Redis, which the rate limiter depends on, is unreachable; retry later |
+| 503 | `RATE_LIMIT_UNAVAILABLE` | An upload could not be checked against the rate limit because Redis is unreachable; retry later. Other API calls go through while Redis is down |
 | 503 | `BILLING_NOT_CONFIGURED` | Stripe keys are not set on this server |
 
 Errors with status 500 and 503 are server problems, not mistakes in the request. Retrying with a delay is safe for 503; for 500, check the server logs.
@@ -591,8 +593,7 @@ Known gaps, so you can plan around them:
 - Redis and Kafka run without a password. In the Docker setup they are reachable only from the server itself and from the other containers; keep it that way if you change `docker-compose.yml`.
 
 **Rate limiting**
-- Only the two upload endpoints are rate limited. Listing documents, reading a document's detail, `/me` and `/billing` are not.
-- The per-minute limit uses a fixed 60-second window. Around the end of a window a client can send up to twice the limit within a few seconds (the end of one window plus the start of the next).
+- Both per-minute limits use a fixed 60-second window. Around the end of a window a client can send up to twice a limit within a few seconds (the end of one window plus the start of the next).
 
 **Processing and webhooks**
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.

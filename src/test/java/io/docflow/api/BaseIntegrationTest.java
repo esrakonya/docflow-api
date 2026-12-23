@@ -85,6 +85,7 @@ public abstract class BaseIntegrationTest {
                         .name(planName)
                         .monthlyQuota(100)
                         .rateLimitPerMin(10)
+                        .apiRateLimitPerMin(60)
                         .build()));
     }
 

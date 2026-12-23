@@ -43,6 +43,7 @@ class RateLimitingServiceTest {
                 .status(ClientStatus.ACTIVE)
                 .planName("FREE")
                 .rateLimitPerMin(5)
+                .apiRateLimitPerMin(60)
                 .build();
     }
 
@@ -108,5 +109,36 @@ class RateLimitingServiceTest {
         assertThatThrownBy(() -> service.checkRateLimit(client))
                 .isInstanceOf(RateLimitUnavailableException.class)
                 .hasCauseInstanceOf(QueryTimeoutException.class);
+    }
+
+    // --- Every other API call: its own counter and limit, and it fails open ---
+
+    @Test
+    void apiCalls_useTheirOwnCounterAndThePlansApiLimit() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(1L, 60L));
+
+        assertThat(service.checkApiRateLimit(client)).contains(new RateLimitStatus(60, 59, 60));
+        verify(redisTemplate)
+                .execute(any(RedisScript.class), eq(List.of("ratelimit:api:" + client.getId())), eq("60"));
+    }
+
+    @Test
+    void apiCalls_overTheLimit_throwRateLimitExceededWithTheStatus() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any())).thenReturn(List.of(61L, 12L));
+
+        RateLimitExceededException ex = catchThrowableOfType(RateLimitExceededException.class,
+                () -> service.checkApiRateLimit(client));
+
+        assertThat(ex.getStatus()).isEqualTo(new RateLimitStatus(60, 0, 12));
+        assertThat(ex.getMessage()).contains("60 API requests per minute");
+    }
+
+    // Reading results is cheap; when Redis is down the client keeps reading, without a limit.
+    @Test
+    void apiCalls_whenRedisIsDown_goThroughWithoutALimit() {
+        when(redisTemplate.execute(any(RedisScript.class), anyList(), any()))
+                .thenThrow(new RedisConnectionFailureException("connection refused"));
+
+        assertThat(service.checkApiRateLimit(client)).isEmpty();
     }
 }

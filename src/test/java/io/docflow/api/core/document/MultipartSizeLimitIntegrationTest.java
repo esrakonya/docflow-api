@@ -64,6 +64,7 @@ class MultipartSizeLimitIntegrationTest extends BaseIntegrationTest {
                 .name("SIZE_TEST_" + UUID.randomUUID())
                 .monthlyQuota(5)
                 .rateLimitPerMin(10)
+                .apiRateLimitPerMin(60)
                 .build());
         ApiClient client = apiClientRepository.save(ApiClient.builder()
                 .companyName("Size test " + UUID.randomUUID())
