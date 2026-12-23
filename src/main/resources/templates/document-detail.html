@@ -1,111 +1,132 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Document Details | DocFlow API</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-5">
-    <div class="d-flex justify-content-between mb-4">
-        <h2>Invoice Details</h2>
-        <a href="/admin/dashboard" class="btn btn-secondary">Back</a>
+<head th:replace="~{fragments/layout :: head('Document Details')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+
+<main class="container">
+    <a class="back-link" th:href="@{/admin/dashboard}">&larr; All documents</a>
+
+    <div class="page-header" th:if="${data != null}">
+        <div>
+            <h1 th:text="'Invoice ' + ${data.invoiceNumber != null ? data.invoiceNumber : ''}">Invoice INV-1</h1>
+            <p>
+                <span th:text="${data.document.originalFilename}">invoice.png</span>
+                · <span th:text="${data.document.client != null ? data.document.client.companyName : 'Individual'}">Client</span>
+            </p>
+        </div>
+        <th:block th:replace="~{fragments/layout :: statusBadge(${data.document.status})}"></th:block>
+    </div>
+    <div class="page-header" th:if="${data == null}">
+        <h1>Document details</h1>
     </div>
 
     <div class="alert alert-success" th:if="${success}" th:text="${success}"></div>
 
     <div class="alert alert-warning" th:if="${data != null and not #lists.isEmpty(data.validationWarnings)}">
-        <h5 class="alert-heading">Validation warnings</h5>
-        <ul class="mb-0">
+        <div class="alert-title">Validation warnings</div>
+        <ul>
             <li th:each="warning: ${data.validationWarnings}" th:text="${warning}"></li>
         </ul>
     </div>
 
-    <div class="row" th:if="${data != null}">
-
-        <div class="col-md-4">
-            <div class="card mb-4 shadow-sm">
-                <div class="card-body">
-                    <h5 class="card-title">Summary</h5>
-                    <p><strong>Vendor:</strong> <span th:text="${data.vendorName}"></span></p>
-                    <p><strong>Invoice No:</strong> <span th:text="${data.invoiceNumber}"></span></p>
-                    <p><strong>Date:</strong> <span th:text="${data.invoiceDate}"></span></p>
-                    <p><strong>Due Date:</strong> <span th:text="${data.dueDate}"></span></p>
-                    <p><strong>Tax:</strong> <span th:text="${data.taxAmount != null ? data.taxAmount + ' ' + data.currency : '0.00 ' + data.currency}"></span></p>
-                    <div class="alert alert-info mt-2">
-                        Confidence: <strong th:text="${data.overallConfidence != null ? #numbers.formatPercent(data.overallConfidence, 1, 1) : '0%'}"></strong>
+    <div class="grid grid-sidebar" th:if="${data != null}">
+        <section class="card">
+            <div class="card-header"><h2>Summary</h2></div>
+            <div class="card-body">
+                <dl class="summary">
+                    <div><dt>Vendor</dt><dd th:text="${data.vendorName}">Vendor</dd></div>
+                    <div><dt>Invoice no</dt><dd th:text="${data.invoiceNumber}">INV-1</dd></div>
+                    <div><dt>Invoice date</dt><dd th:text="${data.invoiceDate}">2026-01-01</dd></div>
+                    <div><dt>Due date</dt><dd th:text="${data.dueDate != null ? data.dueDate : '—'}">2026-01-31</dd></div>
+                    <div><dt>Tax</dt><dd th:text="${data.taxAmount != null ? data.taxAmount + ' ' + data.currency : '0.00 ' + data.currency}">0.00 EUR</dd></div>
+                    <div class="total"><dt>Total</dt><dd th:text="${data.totalAmount != null ? data.totalAmount + ' ' + data.currency : '—'}">0.00 EUR</dd></div>
+                </dl>
+                <div class="confidence"
+                     th:with="confidence=${data.overallConfidence != null ? data.overallConfidence * 100 : 0}">
+                    <div class="confidence-head">
+                        <span class="stat-label">AI confidence</span>
+                        <strong th:text="${data.overallConfidence != null ? #numbers.formatPercent(data.overallConfidence, 1, 1) : '0%'}">0%</strong>
+                    </div>
+                    <div class="progress" role="progressbar" aria-label="AI confidence"
+                         th:attr="aria-valuenow=${confidence}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" th:classappend="${confidence < 70} ? 'warning'"
+                             th:style="'width: ' + ${confidence} + '%'"></div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">Line Items</div>
-                <div class="card-body">
-                    <table class="table table-striped">
-                        <thead>
-                        <tr>
-                            <th>Description</th>
-                            <th>Quantity</th>
-                            <th>Unit Price</th>
-                            <th>Total</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="item : ${data.lineItems}">
-                            <td th:text="${item.description}"></td>
-                            <td th:text="${item.quantity}"></td>
-                            <td th:text="${item.unitPrice}"></td>
-                            <td th:text="${item.lineTotal}"></td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <section class="card">
+            <div class="card-header"><h2>Line items</h2></div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="num">Quantity</th>
+                        <th class="num">Unit price</th>
+                        <th class="num">Total</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr class="empty-row" th:if="${#lists.isEmpty(data.lineItems)}">
+                        <td colspan="4">No line items were extracted.</td>
+                    </tr>
+                    <tr th:each="item : ${data.lineItems}">
+                        <td th:text="${item.description}"></td>
+                        <td class="num" th:text="${item.quantity}"></td>
+                        <td class="num" th:text="${item.unitPrice}"></td>
+                        <td class="num" th:text="${item.lineTotal}"></td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
-        </div>
+        </section>
     </div>
 
-    <div class="card shadow-sm mt-4" th:if="${data != null}">
-        <div class="card-header bg-white">Correct extracted data</div>
+    <section class="card" th:if="${data != null}">
+        <div class="card-header">
+            <h2>Correct extracted data</h2>
+            <span class="hint">Saving checks the data again and marks the document Processed.</span>
+        </div>
         <div class="card-body">
-            <div class="alert alert-danger" th:if="${formError}" th:text="${formError}"></div>
-            <form th:action="@{'/admin/dashboard/document/' + ${data.document.id} + '/correction'}" method="post" class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label" for="vendorName">Vendor</label>
-                    <input class="form-control" id="vendorName" name="vendorName" th:value="${correction.vendorName()}">
+            <div class="alert alert-error" th:if="${formError}" th:text="${formError}"></div>
+            <form th:action="@{'/admin/dashboard/document/' + ${data.document.id} + '/correction'}" method="post" class="form-grid">
+                <div class="field span-6">
+                    <label for="vendorName">Vendor</label>
+                    <input class="input" id="vendorName" name="vendorName" th:value="${correction.vendorName()}">
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label" for="invoiceNumber">Invoice No</label>
-                    <input class="form-control" id="invoiceNumber" name="invoiceNumber" th:value="${correction.invoiceNumber()}">
+                <div class="field span-6">
+                    <label for="invoiceNumber">Invoice no</label>
+                    <input class="input" id="invoiceNumber" name="invoiceNumber" th:value="${correction.invoiceNumber()}">
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="invoiceDate">Date</label>
-                    <input class="form-control" type="date" id="invoiceDate" name="invoiceDate" th:value="${correction.invoiceDate()}">
+                <div class="field span-4">
+                    <label for="invoiceDate">Invoice date</label>
+                    <input class="input" type="date" id="invoiceDate" name="invoiceDate" th:value="${correction.invoiceDate()}">
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="totalAmount">Total</label>
-                    <input class="form-control" type="number" step="0.01" id="totalAmount" name="totalAmount" th:value="${correction.totalAmount()}">
+                <div class="field span-3">
+                    <label for="totalAmount">Total</label>
+                    <input class="input" type="number" step="0.01" id="totalAmount" name="totalAmount" th:value="${correction.totalAmount()}">
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="taxAmount">Tax</label>
-                    <input class="form-control" type="number" step="0.01" id="taxAmount" name="taxAmount" th:value="${correction.taxAmount()}">
+                <div class="field span-3">
+                    <label for="taxAmount">Tax</label>
+                    <input class="input" type="number" step="0.01" id="taxAmount" name="taxAmount" th:value="${correction.taxAmount()}">
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label" for="currency">Currency</label>
-                    <input class="form-control" id="currency" name="currency" th:value="${correction.currency()}">
+                <div class="field span-2">
+                    <label for="currency">Currency</label>
+                    <input class="input" id="currency" name="currency" th:value="${correction.currency()}">
                 </div>
-                <div class="col-12">
+                <div class="span-12">
                     <button type="submit" class="btn btn-primary">Save correction</button>
                 </div>
             </form>
         </div>
-    </div>
+    </section>
 
     <div class="alert alert-warning" th:if="${data == null}">
         This document has not been processed yet, or processing failed.
     </div>
-
-</div>
+</main>
 </body>
 </html>

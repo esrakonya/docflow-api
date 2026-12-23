@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!-- Shared pieces of every page. Pages pull them in with th:replace="~{fragments/layout :: ...}". -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | DocFlow API'">DocFlow API</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<!-- Client dashboard: top bar and tabs. "active" is usage, keys or billing. -->
+<th:block th:fragment="clientHeader(active)">
+    <header class="topbar">
+        <div class="container container-narrow topbar-inner">
+            <a class="brand" th:href="@{/dashboard}"><span class="brand-mark">D</span>DocFlow API</a>
+            <div class="topbar-right">
+                <span class="topbar-account" th:text="${companyName}">Company</span>
+                <form th:action="@{/dashboard/logout-page}" method="post">
+                    <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+    <nav class="tabs">
+        <div class="container container-narrow">
+            <a th:href="@{/dashboard}" th:classappend="${active == 'usage'} ? 'active'">Usage overview</a>
+            <a th:href="@{/dashboard/keys}" th:classappend="${active == 'keys'} ? 'active'">API Keys</a>
+            <a th:href="@{/dashboard/billing}" th:classappend="${active == 'billing'} ? 'active'">Billing</a>
+        </div>
+    </nav>
+</th:block>
+
+<!-- Admin panel: top bar. -->
+<header class="topbar" th:fragment="adminHeader">
+    <div class="container topbar-inner">
+        <a class="brand" th:href="@{/admin/dashboard}"><span class="brand-mark">D</span>DocFlow API <span class="brand-tag">Admin</span></a>
+        <form th:action="@{/admin/logout}" method="post">
+            <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
+        </form>
+    </div>
+</header>
+
+<!-- A document status as a coloured badge. -->
+<th:block th:fragment="statusBadge(status)" th:switch="${status.name()}">
+    <span th:case="'PROCESSED'" class="badge badge-success">Processed</span>
+    <span th:case="'NEEDS_REVIEW'" class="badge badge-warning">Needs review</span>
+    <span th:case="'FAILED'" class="badge badge-danger">Failed</span>
+    <span th:case="'PROCESSING'" class="badge badge-info">Processing</span>
+    <span th:case="*" class="badge badge-neutral">Pending</span>
+</th:block>
+
+</body>
+</html>
