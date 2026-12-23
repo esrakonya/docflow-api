@@ -12,6 +12,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class StartupSecretsCheckTest {
 
+    // A variable that is set nowhere, so the placeholder stays unresolved on every machine.
+    // (CI sets JWT_SECRET and ADMIN_PASSWORD, so "${JWT_SECRET}" would resolve there.)
+    private static final String UNSET = "DOCFLOW_TEST_VARIABLE_THAT_IS_NEVER_SET";
+
     private static final String[] GOOD = {
             "app.admin.password=a-good-admin-password",
             "docflow.security.jwt.secret=dGVzdC1zZWNyZXQta2V5LWF0LWxlYXN0LTMyLWJ5dGVzZZ",
@@ -29,7 +33,7 @@ class StartupSecretsCheckTest {
         contextRunner
                 .withPropertyValues(
                         "app.admin.password=short",
-                        "docflow.security.jwt.secret=${JWT_SECRET}",
+                        "docflow.security.jwt.secret=${" + UNSET + "}",
                         "docflow.ai.provider=anthropic",
                         "spring.ai.anthropic.api-key=your_key_here",
                         "storage.type=minio",
@@ -53,7 +57,7 @@ class StartupSecretsCheckTest {
     @Test
     void reportsSettingsThatAreNotSetAtAll() {
         contextRunner
-                .withPropertyValues("app.admin.password=${ADMIN_PASSWORD}")
+                .withPropertyValues("app.admin.password=${" + UNSET + "}")
                 .run(context -> {
                     assertThat(context).hasFailed();
                     Throwable failure = rootCause(context.getStartupFailure());
