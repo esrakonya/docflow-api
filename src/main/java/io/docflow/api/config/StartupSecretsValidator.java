@@ -3,9 +3,11 @@ package io.docflow.api.config;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 
+import java.util.Set;
+
 /**
- * Refuses to start with an admin password or JWT secret that is missing, copied from
- * .env.example, or unusable. Like AiApiKeyValidator: a bad value is reported at startup,
+ * Refuses to start with an admin password, JWT secret, database password or MinIO secret
+ * that is missing, copied from .env.example, or unusable. Like AiApiKeyValidator: a bad value is reported at startup,
  * naming the variable, instead of becoming an open admin panel or a 500 on the first login.
  */
 public final class StartupSecretsValidator {
@@ -14,6 +16,9 @@ public final class StartupSecretsValidator {
 
     // Values that shipped in .env.example. They are public, so they must never be accepted.
     private static final String EXAMPLE_ADMIN_PASSWORD = "change_this_before_first_run";
+    // Database and MinIO passwords that older versions of .env.example and docker-compose.yml shipped.
+    private static final Set<String> EXAMPLE_SERVICE_PASSWORDS = Set.of("password", "minioadmin", "minioadminpassword");
+    static final int MIN_SERVICE_PASSWORD_LENGTH = 12;
 
     private StartupSecretsValidator() {}
 
@@ -38,6 +43,20 @@ public final class StartupSecretsValidator {
             Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
         } catch (RuntimeException e) {
             throw invalidJwtSecret();
+        }
+    }
+
+    /**
+     * Passwords of the services the app connects to: the database (SPRING_DATASOURCE_PASSWORD)
+     * and MinIO (MINIO_SECRET_KEY). docker-compose.yml gives the same values to Postgres and
+     * MinIO, so a weak one here is a weak database or file store.
+     */
+    public static void validateServicePassword(String variable, String password) {
+        if (isUnset(password) || EXAMPLE_SERVICE_PASSWORDS.contains(password)
+                || password.length() < MIN_SERVICE_PASSWORD_LENGTH) {
+            throw new IllegalStateException(
+                    variable + " must be set in the .env file, at least " + MIN_SERVICE_PASSWORD_LENGTH
+                            + " characters long, and not an example value. Generate one with: openssl rand -hex 24");
         }
     }
 

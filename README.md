@@ -125,6 +125,7 @@ Open `.env` and fill in:
 - **An AI key**: `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`. You don't need both; `AI_PROVIDER` selects which one is used.
 - **`ADMIN_PASSWORD`**: at least 12 characters. This is the admin panel password.
 - **`JWT_SECRET`**: paste the output of `openssl rand -base64 48`.
+- **`SPRING_DATASOURCE_PASSWORD`** and **`MINIO_SECRET_KEY`**: the database and file storage passwords, at least 12 characters each. Paste the output of `openssl rand -hex 24` into each (run it twice, so they differ). `docker-compose.yml` gives the same values to Postgres and MinIO, so the app and the services always agree.
 
 The app refuses to start, and says which variable is wrong, while any of these is missing or still an example value. Everything else has working defaults for this Docker setup; see [Environment Variables](#environment-variables). Stripe is optional and stays empty unless you set up [Billing](#billing).
 
@@ -146,6 +147,10 @@ The first build downloads the base images and all Maven dependencies and takes 5
 | Redis       | 6379 |
 | MinIO (API) | 9000 |
 | Zipkin      | 9411 |
+
+Only the app's port (8080) is reachable from other machines. The other ports are bound to `127.0.0.1`: you can reach them from the server itself (for example with a database client, or when [running without Docker](#running-without-docker-for-development)), but not from the network. This matters on Linux servers, where Docker opens published ports past the host firewall (`ufw`).
+
+> **Changing the database password later.** Postgres takes `SPRING_DATASOURCE_PASSWORD` only when it creates the database, on the very first start. If you change the value in `.env` afterwards, change it in the database too, before restarting the app: `docker exec docflow-db psql -U user -d docflow_db -c "ALTER USER \"user\" PASSWORD 'new-password';"` (use your `SPRING_DATASOURCE_USERNAME` in place of `user`). MinIO reads `MINIO_SECRET_KEY` on every start, so a new value there only needs `docker compose up -d`.
 
 Open `http://localhost:9411` to see request traces in Zipkin.
 
@@ -181,8 +186,8 @@ docker compose up -d postgres kafka redis minio zipkin
 | Variable | Required? | Default | Description |
 |---|---|---|---|
 | `SPRING_DATASOURCE_URL` | Yes | — | Postgres JDBC URL |
-| `SPRING_DATASOURCE_USERNAME` | Yes | — | Postgres username |
-| `SPRING_DATASOURCE_PASSWORD` | Yes | — | Postgres password |
+| `SPRING_DATASOURCE_USERNAME` | Yes | — | Postgres username. `docker-compose.yml` creates the database user with it on the first start |
+| `SPRING_DATASOURCE_PASSWORD` | Yes | — | Postgres password, at least 12 characters; the app does not start with a shorter one or an example value. `docker-compose.yml` creates the database with it on the first start |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Yes | — | Kafka bootstrap servers |
 | `SPRING_DATA_REDIS_HOST` | Yes | — | Redis host |
 | `SPRING_DATA_REDIS_PORT` | Yes | — | Redis port |
@@ -195,7 +200,7 @@ docker compose up -d postgres kafka redis minio zipkin
 | `STORAGE_TYPE` | Yes | — | `minio` or `local` |
 | `MINIO_ENDPOINT` | Yes, if `STORAGE_TYPE=minio` | — | MinIO endpoint URL |
 | `MINIO_ACCESS_KEY` | Yes, if `STORAGE_TYPE=minio` | — | MinIO access key |
-| `MINIO_SECRET_KEY` | Yes, if `STORAGE_TYPE=minio` | — | MinIO secret key |
+| `MINIO_SECRET_KEY` | Yes, if `STORAGE_TYPE=minio` | — | MinIO secret key, at least 12 characters; the app does not start with a shorter one or an example value. `docker-compose.yml` uses it as MinIO's root password, so the Docker setup needs it even with `STORAGE_TYPE=local` |
 | `MINIO_BUCKET` | Yes, if `STORAGE_TYPE=minio` | — | Bucket name (created automatically on startup if missing) |
 | `STORAGE_RETENTION_DAYS` | No | `30` | Days to keep uploaded files; `0` keeps them forever (see [Storage](#storage)) |
 | `STRIPE_SECRET_KEY` | Yes, for billing | — | Stripe secret key (`sk_test_...` / `sk_live_...`) |
@@ -583,6 +588,7 @@ Known gaps, so you can plan around them:
 - The admin password is changed only through `ADMIN_PASSWORD` and a restart; there is no password change in the app and no forced change on first login.
 - The failed-login counter is kept in memory: it resets on restart and each instance counts separately (see [Admin Panel](#admin-panel)).
 - Uploaded files are checked for type and size, but not scanned for viruses or malware.
+- Redis and Kafka run without a password. In the Docker setup they are reachable only from the server itself and from the other containers; keep it that way if you change `docker-compose.yml`.
 
 **Rate limiting**
 - Only the two upload endpoints are rate limited. Listing documents, reading a document's detail, `/me` and `/billing` are not.

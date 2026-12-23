@@ -27,6 +27,7 @@ public class S3Config {
             @Value("${storage.minio.access-key}") String accessKey,
             @Value("${storage.minio.secret-key}") String secretKey
     ) {
+        StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY", secretKey);
         return S3Client.builder()
                 .endpointOverride(URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(

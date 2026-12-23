@@ -68,6 +68,7 @@ The result is checked before it is accepted. When the confidence is low, the ven
 
 **Operations**
 - Docker Compose setup for the app, PostgreSQL, Kafka, Redis, MinIO and Zipkin
+- Only the app is reachable from the network: the database, Kafka, Redis and MinIO stay on the server itself, and their passwords come from your `.env`
 - The app refuses to start with a missing or example secret and says which setting is wrong
 - File storage on MinIO (S3-compatible) or local disk, with a nightly cleanup of old uploads
 - A health endpoint for Docker and load balancers, request tracing with Zipkin, and Swagger UI behind the admin login

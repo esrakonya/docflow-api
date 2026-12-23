@@ -36,13 +36,31 @@ class S3ConfigTest {
                         "storage.type=minio",
                         "storage.minio.endpoint=http://localhost:9000",
                         "storage.minio.access-key=test-access",
-                        "storage.minio.secret-key=test-secret",
+                        "storage.minio.secret-key=test-secret-value",
                         "storage.minio.bucket-name=test-bucket"
                 )
                 .run(context -> {
                     assertThat(context).hasSingleBean(S3Client.class);
                     assertThat(context).hasSingleBean(CommandLineRunner.class);
                     assertThat(context).hasNotFailed();
+                });
+    }
+
+    // The secret is also MinIO's root password (docker-compose.yml passes it on), so a known
+    // value would open every uploaded invoice.
+    @Test
+    void storageTypeMinio_withTheOldExampleSecret_failsToStartNamingTheVariable() {
+        contextRunner
+                .withPropertyValues(
+                        "storage.type=minio",
+                        "storage.minio.endpoint=http://localhost:9000",
+                        "storage.minio.access-key=minioadmin",
+                        "storage.minio.secret-key=minioadminpassword",
+                        "storage.minio.bucket-name=test-bucket"
+                )
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("MINIO_SECRET_KEY");
                 });
     }
 
