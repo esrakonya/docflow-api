@@ -10,26 +10,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
 // A buyer who follows the README must not end up with an app that starts with a publicly
 // known admin password, or that starts and then fails with 500 on the first admin login.
+// Each check returns the problem as text; StartupSecretsCheck collects them all.
 class StartupSecretsValidatorTest {
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   ", "${ADMIN_PASSWORD}", "change_this_before_first_run", "elevenchars"})
     void rejectsAdminPasswordsThatAreMissingKnownOrShort(String password) {
-        assertThatThrownBy(() -> StartupSecretsValidator.validateAdminPassword(password))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("ADMIN_PASSWORD");
+        assertThat(StartupSecretsValidator.checkAdminPassword(password))
+                .hasValueSatisfying(problem -> assertThat(problem).contains("ADMIN_PASSWORD"));
     }
 
     @Test
     void acceptsAnAdminPasswordOfTwelveCharacters() {
-        assertThatCode(() -> StartupSecretsValidator.validateAdminPassword("twelve-chars"))
-                .doesNotThrowAnyException();
+        assertThat(StartupSecretsValidator.checkAdminPassword("twelve-chars")).isEmpty();
     }
 
     @ParameterizedTest
@@ -40,17 +38,15 @@ class StartupSecretsValidatorTest {
             "c2hvcnQtc2VjcmV0"                                               // Base64, but 12 bytes
     })
     void rejectsJwtSecretsThatAreMissingNotBase64OrTooShort(String secret) {
-        assertThatThrownBy(() -> StartupSecretsValidator.validateJwtSecret(secret))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("JWT_SECRET");
+        assertThat(StartupSecretsValidator.checkJwtSecret(secret))
+                .hasValueSatisfying(problem -> assertThat(problem).contains("JWT_SECRET"));
     }
 
     // The signing code accepts Base64 without its trailing '=' padding, so the check must too.
     @Test
     void acceptsBase64WithoutPaddingLikeTheSigningCodeDoes() {
         String unpadded = "dGVzdC1zZWNyZXQta2V5LWF0LWxlYXN0LTMyLWJ5dGVzZZ"; // 34 bytes; "==" left off
-        assertThatCode(() -> StartupSecretsValidator.validateJwtSecret(unpadded))
-                .doesNotThrowAnyException();
+        assertThat(StartupSecretsValidator.checkJwtSecret(unpadded)).isEmpty();
     }
 
     // The database and MinIO passwords: the old .env.example and docker-compose.yml shipped
@@ -60,16 +56,15 @@ class StartupSecretsValidatorTest {
     @ValueSource(strings = {"   ", "${SPRING_DATASOURCE_PASSWORD}", "password", "minioadmin",
             "minioadminpassword", "elevenchars"})
     void rejectsServicePasswordsThatAreMissingKnownOrShort(String password) {
-        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("SPRING_DATASOURCE_PASSWORD", password))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("SPRING_DATASOURCE_PASSWORD")
-                .hasMessageContaining("openssl rand -hex 24");
+        assertThat(StartupSecretsValidator.checkServicePassword("SPRING_DATASOURCE_PASSWORD", password))
+                .hasValueSatisfying(problem -> assertThat(problem)
+                        .contains("SPRING_DATASOURCE_PASSWORD")
+                        .contains("openssl rand -hex 24"));
     }
 
     @Test
     void acceptsAServicePasswordOfTwelveCharacters() {
-        assertThatCode(() -> StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY", "twelve-chars"))
-                .doesNotThrowAnyException();
+        assertThat(StartupSecretsValidator.checkServicePassword("MINIO_SECRET_KEY", "twelve-chars")).isEmpty();
     }
 
     // The template ships in the public repo: whatever it contains must never start the app.
@@ -78,15 +73,11 @@ class StartupSecretsValidatorTest {
         Properties example = new Properties();
         example.load(Files.newBufferedReader(Path.of(".env.example")));
 
-        assertThatThrownBy(() -> StartupSecretsValidator.validateAdminPassword(example.getProperty("ADMIN_PASSWORD")))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> StartupSecretsValidator.validateJwtSecret(example.getProperty("JWT_SECRET")))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("SPRING_DATASOURCE_PASSWORD",
-                example.getProperty("SPRING_DATASOURCE_PASSWORD")))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> StartupSecretsValidator.validateServicePassword("MINIO_SECRET_KEY",
-                example.getProperty("MINIO_SECRET_KEY")))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(StartupSecretsValidator.checkAdminPassword(example.getProperty("ADMIN_PASSWORD"))).isPresent();
+        assertThat(StartupSecretsValidator.checkJwtSecret(example.getProperty("JWT_SECRET"))).isPresent();
+        assertThat(StartupSecretsValidator.checkServicePassword("SPRING_DATASOURCE_PASSWORD",
+                example.getProperty("SPRING_DATASOURCE_PASSWORD"))).isPresent();
+        assertThat(StartupSecretsValidator.checkServicePassword("MINIO_SECRET_KEY",
+                example.getProperty("MINIO_SECRET_KEY"))).isPresent();
     }
 }

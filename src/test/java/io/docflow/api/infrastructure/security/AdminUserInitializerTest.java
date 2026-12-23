@@ -1,5 +1,6 @@
 package io.docflow.api.infrastructure.security;
 
+import io.docflow.api.config.StartupSecretsCheck;
 import io.docflow.api.core.admin.service.AdminSeedService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -84,17 +85,6 @@ class AdminUserInitializerTest {
     }
 
     @Test
-    void startupFailsWithAShortAdminPassword() {
-        contextRunner
-                .withPropertyValues(
-                        "app.admin.username=test-admin",
-                        "app.admin.password=short"
-                )
-                .run(context -> assertThat(context).hasFailed()
-                        .getFailure().rootCause().hasMessageContaining("ADMIN_PASSWORD"));
-    }
-
-    @Test
     void initializer_requiresExplicitUsernameProperty() throws NoSuchFieldException {
         Value value = AdminUserInitializer.class
                 .getDeclaredField("adminUsername")
@@ -114,8 +104,15 @@ class AdminUserInitializerTest {
         assertThat(value.value()).isEqualTo("${app.admin.password}");
     }
 
+    // The password itself is checked by StartupSecretsCheck (see StartupSecretsCheckTest).
+    // The initializer waits for that bean by name; a stand-in is enough here.
     @TestConfiguration
     static class TestConfig {
+
+        @Bean(StartupSecretsCheck.BEAN_NAME)
+        String startupSecretsCheck() {
+            return "checked";
+        }
 
         @Bean
         AdminSeedService adminSeedService() {

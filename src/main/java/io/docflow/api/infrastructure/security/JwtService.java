@@ -1,8 +1,6 @@
 package io.docflow.api.infrastructure.security;
 
-import io.docflow.api.config.StartupSecretsValidator;
 import io.docflow.api.infrastructure.config.JwtProperties;
-import jakarta.annotation.PostConstruct;
 import io.docflow.api.core.admin.entity.AdminUser;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -21,12 +19,6 @@ public class JwtService {
     static final String TOKEN_VERSION_CLAIM = "ver";
 
     private final JwtProperties jwtProperties;
-
-    /** Fails startup with a clear message instead of a 500 on the first admin login. */
-    @PostConstruct
-    void checkSecret() {
-        StartupSecretsValidator.validateJwtSecret(jwtProperties.getSecret());
-    }
 
     private SecretKey getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtProperties.getSecret());

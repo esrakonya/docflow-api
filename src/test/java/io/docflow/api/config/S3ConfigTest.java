@@ -15,8 +15,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class S3ConfigTest {
 
+    // s3Client waits for StartupSecretsCheck (by bean name); a stand-in is enough here.
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(S3Config.class);
+            .withUserConfiguration(S3Config.class)
+            .withBean(StartupSecretsCheck.BEAN_NAME, String.class, () -> "checked");
 
     @Test
     void storageTypeLocal_doesNotCreateAnyS3Beans_evenWithoutMinioProperties() {
@@ -43,24 +45,6 @@ class S3ConfigTest {
                     assertThat(context).hasSingleBean(S3Client.class);
                     assertThat(context).hasSingleBean(CommandLineRunner.class);
                     assertThat(context).hasNotFailed();
-                });
-    }
-
-    // The secret is also MinIO's root password (docker-compose.yml passes it on), so a known
-    // value would open every uploaded invoice.
-    @Test
-    void storageTypeMinio_withTheOldExampleSecret_failsToStartNamingTheVariable() {
-        contextRunner
-                .withPropertyValues(
-                        "storage.type=minio",
-                        "storage.minio.endpoint=http://localhost:9000",
-                        "storage.minio.access-key=minioadmin",
-                        "storage.minio.secret-key=minioadminpassword",
-                        "storage.minio.bucket-name=test-bucket"
-                )
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("MINIO_SECRET_KEY");
                 });
     }
 
