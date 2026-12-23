@@ -143,6 +143,7 @@ for required in README.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.txt .env.exam
   [[ -e "$NAME/$required" ]] || problems+=("missing: $required")
 done
 grep -q "esrakonya/docflow-api.git" "$NAME/README.md" && problems+=("README still tells the buyer to git clone")
+[[ -e "$NAME/docs/marketplace" ]] && problems+=("the marketplace listing text is in the package")
 # Every local link and image in the offline documentation must point at a file in the package.
 while IFS= read -r ref; do problems+=("documentation points at a missing file: $ref"); done < <(
   python3 -I - "$NAME/documentation/index.html" <<'PY'

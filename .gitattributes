@@ -5,3 +5,5 @@
 # LICENSE, which scripts/release.sh replaces with the buyer's license.
 /scripts/release.sh export-ignore
 /LICENSE export-ignore
+# Sales text for the marketplace item page; a buyer does not need it.
+/docs/marketplace export-ignore
