@@ -30,8 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MarketplaceListingTest extends BaseIntegrationTest {
 
     private static final Path LISTING = Path.of("docs/marketplace/listing.md");
-    // A row of the plan table: | FREE | 100 | 5 |
-    private static final Pattern PLAN_ROW = Pattern.compile("(?m)^\\| ([A-Z]+) \\| ([\\d,]+) \\| ([\\d,]+) \\|$");
+    // A row of the plan table: | FREE | 100 | 5 | 60 |
+    private static final Pattern PLAN_ROW = Pattern.compile("(?m)^\\| ([A-Z]+) \\| ([\\d,]+) \\| ([\\d,]+) \\| ([\\d,]+) \\|$");
     private static final Map<String, String> FILE_TYPE_NAMES = Map.of(
             "application/pdf", "PDF",
             "image/png", "PNG",
@@ -54,7 +54,7 @@ class MarketplaceListingTest extends BaseIntegrationTest {
         // their own plans to the shared database; those are not part of the product.
         Set<String> expected = Stream.of(PlanTier.FREE, PlanTier.PRO, PlanTier.ENTERPRISE)
                 .map(name -> planRepository.findByName(name).orElseThrow())
-                .map(p -> row(p.getName(), p.getMonthlyQuota(), p.getRateLimitPerMin()))
+                .map(p -> row(p.getName(), p.getMonthlyQuota(), p.getRateLimitPerMin(), p.getApiRateLimitPerMin()))
                 .collect(Collectors.toSet());
 
         List<String> listed = new ArrayList<>();
@@ -125,8 +125,9 @@ class MarketplaceListingTest extends BaseIntegrationTest {
         assertThat(listing).doesNotContainPattern("(?i)live (demo|preview)|demo (site|url|link)");
     }
 
-    private static String row(String plan, int quota, int perMinute) {
+    private static String row(String plan, int quota, int uploadsPerMinute, int apiCallsPerMinute) {
         NumberFormat number = NumberFormat.getIntegerInstance(Locale.US);
-        return "| " + plan + " | " + number.format(quota) + " | " + number.format(perMinute) + " |";
+        return "| " + plan + " | " + number.format(quota) + " | " + number.format(uploadsPerMinute)
+                + " | " + number.format(apiCallsPerMinute) + " |";
     }
 }

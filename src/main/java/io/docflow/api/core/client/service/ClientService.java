@@ -101,6 +101,7 @@ public class ClientService {
                         .status(client.getStatus())
                         .monthlyQuota(client.getPlan().getMonthlyQuota())
                         .rateLimitPerMin(client.getPlan().getRateLimitPerMin())
+                        .apiRateLimitPerMin(client.getPlan().getApiRateLimitPerMin())
                         .planName(client.getPlan().getName())
                         .stripeCustomerId(client.getStripeCustomerId())
                         .subscribed(client.getStripeSubscriptionId() != null)

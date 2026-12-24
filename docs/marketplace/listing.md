@@ -54,15 +54,15 @@ The result is checked before it is accepted. When the confidence is low, the ven
 - Every API error is answered with the same JSON body and a stable error code
 
 **Plans, quotas and billing**
-- Three plans with a monthly document quota and a per-minute upload limit:
+- Three plans with a monthly document quota, a per-minute upload limit, and a per-minute limit for every other API call (polling for results never uses up uploads):
 
-| Plan | Documents per month | Uploads per minute |
-|---|---|---|
-| FREE | 100 | 5 |
-| PRO | 1,000 | 60 |
-| ENTERPRISE | 10,000 | 500 |
+| Plan | Documents per month | Uploads per minute | Other API calls per minute |
+|---|---|---|---|
+| FREE | 100 | 5 | 60 |
+| PRO | 1,000 | 60 | 600 |
+| ENTERPRISE | 10,000 | 500 | 3,000 |
 
-- Quota and rate limit headers on every upload (`X-Quota-*`, `X-RateLimit-*`, `Retry-After`)
+- Rate limit headers on every API call and quota headers on every upload (`X-RateLimit-*`, `Retry-After`, `X-Quota-*`)
 - Stripe Checkout for upgrades and the Stripe Customer Portal for changing or cancelling a subscription. Stripe webhooks keep each client's plan in sync, even when events arrive out of order
 - Billing is optional: without Stripe keys the app runs and the paid plans are shown as not available
 
@@ -113,7 +113,6 @@ These are known limits of version 1.0.0, so you can plan around them. The docume
 
 - There is one admin account; there are no admin roles
 - A correction covers the invoice header fields; line items and the due date cannot be corrected yet
-- Only the upload endpoints are rate limited
 - Uploaded files are checked for type and size, but not scanned for viruses
 - A webhook that fails every retry is logged, but there is no screen to resend it; the client can still read the document through the API
 

@@ -49,7 +49,7 @@ public class RedisClientCacheServiceTest {
         String hash = HashUtils.sha256(rawKey);
         ApiClientDto cached = ApiClientDto.builder().id(UUID.randomUUID()).build();
 
-        when(valueOperations.get("api_key" + hash)).thenReturn(cached);
+        when(valueOperations.get(RedisClientCacheService.CACHE_KEY_PREFIX + hash)).thenReturn(cached);
 
         Optional<ApiClientDto> result = cacheService.getClientByApiKey(rawKey);
 
@@ -64,9 +64,9 @@ public class RedisClientCacheServiceTest {
         String rawKey = "docflow_live_test456";
         String hash = HashUtils.sha256(rawKey);
 
-        when(valueOperations.get("api_key" + hash)).thenReturn(null);
+        when(valueOperations.get(RedisClientCacheService.CACHE_KEY_PREFIX + hash)).thenReturn(null);
 
-        Plan plan = Plan.builder().name("FREE").monthlyQuota(100).rateLimitPerMin(10).build();
+        Plan plan = Plan.builder().name("FREE").monthlyQuota(100).rateLimitPerMin(10).apiRateLimitPerMin(60).build();
         ApiClient client = ApiClient.builder()
                 .id(UUID.randomUUID())
                 .companyName("Test Co")
@@ -88,7 +88,8 @@ public class RedisClientCacheServiceTest {
         assertEquals(client.getId(), result.get().getId());
         assertEquals("FREE", result.get().getPlanName());
         assertEquals(100, result.get().getMonthlyQuota());
-        verify(valueOperations).set(eq("api_key" + hash), any(ApiClientDto.class), any(Duration.class));
+        assertEquals(60, result.get().getApiRateLimitPerMin());
+        verify(valueOperations).set(eq(RedisClientCacheService.CACHE_KEY_PREFIX + hash), any(ApiClientDto.class), any(Duration.class));
 
     }
 
@@ -98,7 +99,7 @@ public class RedisClientCacheServiceTest {
         String rawKey = "docflow_live_expired";
         String hash = HashUtils.sha256(rawKey);
 
-        when(valueOperations.get("api_key" + hash)).thenReturn(null);
+        when(valueOperations.get(RedisClientCacheService.CACHE_KEY_PREFIX + hash)).thenReturn(null);
 
         Plan plan = Plan.builder().name("FREE").build();
         ApiClient client = ApiClient.builder().id(UUID.randomUUID()).plan(plan).build();
@@ -122,7 +123,7 @@ public class RedisClientCacheServiceTest {
         String rawKey = "docflow_live_unknown";
         String hash = HashUtils.sha256(rawKey);
 
-        when(valueOperations.get("api_key" + hash)).thenReturn(null);
+        when(valueOperations.get(RedisClientCacheService.CACHE_KEY_PREFIX + hash)).thenReturn(null);
         when(apiKeyRepository.findActiveKeyWithClientAndPlan(hash)).thenReturn(Optional.empty());
 
         Optional<ApiClientDto> result = cacheService.getClientByApiKey(rawKey);
@@ -141,7 +142,7 @@ public class RedisClientCacheServiceTest {
             TransactionSynchronizationManager.getSynchronizations()
                     .forEach(TransactionSynchronization::afterCommit);
 
-            verify(redisTemplate).delete("api_keyhash123");
+            verify(redisTemplate).delete(RedisClientCacheService.CACHE_KEY_PREFIX + "hash123");
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
@@ -151,6 +152,7 @@ public class RedisClientCacheServiceTest {
     void evictionOutsideTransactionHappensImmediately() {
         cacheService.evictCacheByHash("hash123");
 
-        verify(redisTemplate).delete("api_keyhash123");
+        verify(redisTemplate).delete(RedisClientCacheService.CACHE_KEY_PREFIX + "hash123");
     }
+
 }

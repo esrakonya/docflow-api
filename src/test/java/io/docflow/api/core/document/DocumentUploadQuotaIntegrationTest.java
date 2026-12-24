@@ -250,6 +250,7 @@ class DocumentUploadQuotaIntegrationTest extends BaseIntegrationTest {
                 .name(planName)
                 .monthlyQuota(quota)
                 .rateLimitPerMin(10)
+                .apiRateLimitPerMin(60)
                 .build());
         ApiClient client = apiClientRepository.save(ApiClient.builder()
                 .companyName("Upload quota test " + UUID.randomUUID())

@@ -23,6 +23,7 @@ public class ApiClientDto implements Serializable {
     private ClientStatus status;
     private Integer monthlyQuota;
     private Integer rateLimitPerMin;
+    private Integer apiRateLimitPerMin;
     private String planName;
     private OffsetDateTime expiresAt;
     private String stripeCustomerId;

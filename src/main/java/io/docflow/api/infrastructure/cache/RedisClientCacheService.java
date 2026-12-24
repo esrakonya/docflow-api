@@ -27,7 +27,9 @@ public class RedisClientCacheService implements ClientCacheService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ApiKeyRepository apiKeyRepository;
 
-    private static final String CACHE_KEY_PREFIX = "api_key";
+    // "v2" since ApiClientDto got apiRateLimitPerMin: entries cached before that lack the
+    // field, and the new prefix keeps them from being read until they expire.
+    static final String CACHE_KEY_PREFIX = "api_key:v2:";
     private static final Duration CACHE_TTL = Duration.ofHours(1);
 
     @Override
@@ -119,6 +121,7 @@ public class RedisClientCacheService implements ClientCacheService {
                 .status(entity.getStatus())
                 .monthlyQuota(entity.getPlan().getMonthlyQuota())
                 .rateLimitPerMin(entity.getPlan().getRateLimitPerMin())
+                .apiRateLimitPerMin(entity.getPlan().getApiRateLimitPerMin())
                 .planName(entity.getPlan().getName())
                 .expiresAt(apiKey.getExpiresAt())
                 .stripeCustomerId(entity.getStripeCustomerId())

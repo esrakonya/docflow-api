@@ -87,4 +87,27 @@ class RateLimitingRedisIntegrationTest {
         assertThat(status.remaining()).isEqualTo(4);
         assertThat(status.resetSeconds()).isBetween(1L, 60L);
     }
+
+    // Polling for results must not use up the upload limit, and the other way round.
+    @Test
+    void uploadsAndOtherApiCalls_areCountedSeparately() {
+        ApiClientDto client = ApiClientDto.builder()
+                .id(UUID.randomUUID())
+                .companyName("Polling Co")
+                .status(ClientStatus.ACTIVE)
+                .planName("FREE")
+                .rateLimitPerMin(5)
+                .apiRateLimitPerMin(60)
+                .build();
+        RateLimitingService service = new RateLimitingService(redisTemplate);
+
+        for (int i = 0; i < 10; i++) {
+            service.checkApiRateLimit(client);
+        }
+        RateLimitStatus upload = service.checkRateLimit(client);
+        RateLimitStatus api = service.checkApiRateLimit(client).orElseThrow();
+
+        assertThat(upload.remaining()).isEqualTo(4);
+        assertThat(api.remaining()).isEqualTo(49);
+    }
 }

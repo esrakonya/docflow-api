@@ -23,6 +23,9 @@ public class Plan {
     @Column(nullable = false)
     private Integer rateLimitPerMin;
 
+    @Column(nullable = false)
+    private Integer apiRateLimitPerMin;
+
     @Column(unique = true)
     private String stripePriceId;
 

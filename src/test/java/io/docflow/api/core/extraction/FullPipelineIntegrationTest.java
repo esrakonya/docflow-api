@@ -62,6 +62,7 @@ class FullPipelineIntegrationTest extends BaseIntegrationTest {
                 .name("PRO_PLAN")
                 .monthlyQuota(1000)
                 .rateLimitPerMin(60)
+                .apiRateLimitPerMin(60)
                 .build());
 
         when(storageService.store(any())).thenReturn(fakeStoragePath);
