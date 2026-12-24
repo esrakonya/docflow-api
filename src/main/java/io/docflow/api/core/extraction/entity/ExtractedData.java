@@ -9,7 +9,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,7 +51,7 @@ public class ExtractedData {
     @Version
     private Long version;
 
-    private LocalDateTime updatedAt;
+    private OffsetDateTime updatedAt;
 
 
     public void applyCorrection(ExtractionCorrectionRequest request) {
@@ -61,7 +61,7 @@ public class ExtractedData {
         this.totalAmount = request.totalAmount();
         this.taxAmount = request.taxAmount();
         this.currency = request.currency();
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = OffsetDateTime.now();
         this.overallConfidence = BigDecimal.valueOf(1.0);
     }
 }

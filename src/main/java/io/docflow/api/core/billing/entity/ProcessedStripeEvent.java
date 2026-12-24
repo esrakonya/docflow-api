@@ -3,7 +3,7 @@ package io.docflow.api.core.billing.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -20,10 +20,10 @@ public class ProcessedStripeEvent {
 
     private String eventType;
 
-    private LocalDateTime processedAt;
+    private OffsetDateTime processedAt;
 
     @PrePersist
     protected void onCreate() {
-        processedAt = LocalDateTime.now();
+        processedAt = OffsetDateTime.now();
     }
 }

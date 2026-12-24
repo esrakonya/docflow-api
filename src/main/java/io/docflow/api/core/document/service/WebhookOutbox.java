@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -44,7 +44,7 @@ public class WebhookOutbox {
             outboxRepository.save(OutboxMessage.builder()
                     .topic(TOPIC)
                     .payload(objectMapper.writeValueAsString(event))
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(OffsetDateTime.now())
                     .processed(false)
                     .build());
         } catch (JsonProcessingException e) {

@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +48,7 @@ public class AdminSeedService {
                     .userName(username)
                     .password(passwordEncoder.encode(rawPassword))
                     .role(ADMIN_ROLE)
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(OffsetDateTime.now())
                     .build();
             adminUserRepository.save(admin);
             return SeedResult.CREATED;

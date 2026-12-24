@@ -3,7 +3,7 @@ package io.docflow.api.core.common.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -19,7 +19,7 @@ public class OutboxMessage {
     @Column(columnDefinition = "TEXT")
     private String payload;
 
-    private LocalDateTime createdAt;
+    private OffsetDateTime createdAt;
 
     @Builder.Default
     private boolean processed = false;

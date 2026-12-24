@@ -27,7 +27,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -133,7 +132,7 @@ public class DocumentService {
             outboxRepository.save(OutboxMessage.builder()
                     .topic("document-uploaded")
                     .payload(payload)
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(OffsetDateTime.now())
                     .processed(false)
                     .build());
         } catch (JsonProcessingException e) {
