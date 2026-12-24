@@ -3,8 +3,10 @@ package io.docflow.api.web;
 import io.docflow.api.BaseIntegrationTest;
 import io.docflow.api.core.client.dto.ApiClientDto;
 import io.docflow.api.core.client.entity.ApiClient;
+import io.docflow.api.core.client.entity.ApiKey;
 import io.docflow.api.core.client.entity.ClientStatus;
 import io.docflow.api.core.client.entity.UsageRecord;
+import io.docflow.api.core.client.repository.ApiKeyRepository;
 import io.docflow.api.core.document.entity.Document;
 import io.docflow.api.core.document.entity.DocumentStatus;
 import io.docflow.api.core.extraction.entity.ExtractedData;
@@ -37,12 +39,58 @@ class UiPagesRenderTest extends BaseIntegrationTest {
     @Autowired
     private ExtractedDataRepository extractedDataRepository;
 
+    @Autowired
+    private ApiKeyRepository apiKeyRepository;
+
+    // What the pages print for 2099-11-03 12:00 UTC: UTC text for readers without JavaScript,
+    // and the exact moment for the script that turns it into the reader's own time.
+    private static final String UTC_TIME_ELEMENT =
+            "<time data-local-time datetime=\"2099-11-03T12:00:00Z\">03 Nov 2099, 12:00 UTC</time>";
+
     @Test
     @DisplayName("The stylesheet is served without logging in, so login pages are styled too")
     void stylesheetIsPublic() throws Exception {
         mockMvc.perform(get("/css/app.css"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/css"));
+    }
+
+    @Test
+    @DisplayName("The local-time script is served without logging in")
+    void localTimeScriptIsPublic() throws Exception {
+        mockMvc.perform(get("/js/local-times.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/javascript"))
+                .andExpect(content().string(containsString("data-local-time")));
+    }
+
+    @Test
+    @DisplayName("The admin list shows upload times in UTC, labelled, with the moment for the local-time script")
+    void adminListShowsUploadTimeInUtc() throws Exception {
+        ApiClient client = saveClient("Upload Time Co");
+        saveDocument(client, "upload-time.png", DocumentStatus.PROCESSED);
+
+        mockMvc.perform(get("/admin/dashboard").with(seededAdminSession()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(UTC_TIME_ELEMENT)))
+                .andExpect(content().string(containsString("src=\"/js/local-times.js\"")));
+    }
+
+    @Test
+    @DisplayName("The API keys page shows when each key was created in UTC, labelled, with the moment for the local-time script")
+    void keysPageShowsCreatedTimeInUtc() throws Exception {
+        ApiClient client = saveClient("Key Time Co");
+        apiKeyRepository.save(ApiKey.builder()
+                .client(client)
+                .keyHash("key-time-" + UUID.randomUUID())
+                .label("Key time check")
+                .createdAt(OffsetDateTime.of(2099, 11, 3, 12, 0, 0, 0, ZoneOffset.UTC))
+                .build());
+
+        mockMvc.perform(get("/dashboard/keys").with(authentication(sessionFor(client))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(UTC_TIME_ELEMENT)))
+                .andExpect(content().string(containsString("src=\"/js/local-times.js\"")));
     }
 
     @Test

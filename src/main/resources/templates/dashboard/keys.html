@@ -55,7 +55,7 @@
                         <span class="badge badge-success" th:if="${key.active()}">Active</span>
                         <span class="badge badge-neutral" th:unless="${key.active()}">Revoked</span>
                     </td>
-                    <td th:text="${#temporals.format(key.createdAt(), 'dd MMM yyyy, HH:mm')}">01 Jan 2026</td>
+                    <td><time th:replace="~{fragments/layout :: localTime(${key.createdAt()})}">01 Jan 2026, 09:00 UTC</time></td>
                     <td class="actions">
                         <form th:if="${key.active()}" th:action="@{/dashboard/keys/{id}/revoke(id=${key.id()})}"
                               method="post"

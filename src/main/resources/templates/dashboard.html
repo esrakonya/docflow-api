@@ -36,7 +36,7 @@
                 <tr th:each="doc : ${documents}">
                     <td class="file-name" th:text="${doc.originalFilename}">invoice.png</td>
                     <td th:text="${doc.client != null ? doc.client.companyName : 'Individual'}">Client</td>
-                    <td th:text="${#temporals.format(doc.uploadedAt, 'dd MMM yyyy, HH:mm')}">01 Jan 2026, 09:00</td>
+                    <td><time th:replace="~{fragments/layout :: localTime(${doc.uploadedAt})}">01 Jan 2026, 09:00 UTC</time></td>
                     <td><th:block th:replace="~{fragments/layout :: statusBadge(${doc.status})}"></th:block></td>
                     <td class="actions">
                         <a th:href="@{'/admin/dashboard/document/' + ${doc.id}}" class="btn btn-secondary btn-sm">View</a>

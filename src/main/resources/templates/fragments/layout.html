@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' | DocFlow API'">DocFlow API</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/local-times.js}" defer></script>
 </head>
 
 <body>
@@ -42,6 +43,9 @@
         </form>
     </div>
 </header>
+
+<!-- A time in UTC, labelled. /js/local-times.js shows it in the reader's own time zone. -->
+<time th:fragment="localTime(time)" data-local-time th:datetime="${@displayTimes.iso(time)}" th:text="${@displayTimes.utc(time)}">01 Jan 2026, 09:00 UTC</time>
 
 <!-- A document status as a coloured badge. -->
 <th:block th:fragment="statusBadge(status)" th:switch="${status.name()}">

@@ -12,7 +12,7 @@ First release.
 - API key authentication with key rotation, labels, expiry warnings, and a guard against revoking a client's last active key
 - Plan-based monthly quotas and per-minute rate limits (`FREE` / `PRO` / `ENTERPRISE`), one for uploads and a higher one for every other API call, with `X-RateLimit-*` and `Retry-After` headers
 - Stripe billing: Checkout, Customer Portal, and webhook-driven plan sync that is safe against out-of-order events
-- Client dashboard (usage, API keys, billing) and a separate admin panel, each with its own login; every page uses one stylesheet served by the app, with nothing loaded from a CDN
+- Client dashboard (usage, API keys, billing) and a separate admin panel, each with its own login; every page uses one stylesheet and one small script served by the app, with nothing loaded from a CDN, and shows times in the reader's own time zone
 - A standard JSON error body for every API error, with stable error codes and UTC timestamps
 - MinIO (S3-compatible) or local disk storage
 - Docker Compose setup for the app and its services; only the app is reachable from the network, the database and storage passwords come from `.env`, and the app refuses to start with missing or example secrets, listing all of them at once
