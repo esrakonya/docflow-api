@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -77,7 +77,7 @@ public class OutboxRelay {
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
     public void cleanUp() {
-        outboxRepository.purgeOldMessages(LocalDateTime.now().minusDays(1));
+        outboxRepository.purgeOldMessages(OffsetDateTime.now().minusDays(1));
         log.info("Outbox cleanup: Old processed and failed messages purged.");
     }
 }

@@ -602,9 +602,6 @@ Known gaps, so you can plan around them:
 **API**
 - The API answers in JSON only. A request that accepts only another format (for example `Accept: application/xml`) can get a misleading error instead of `406 Not Acceptable`; send `Accept: application/json` or leave the header out.
 
-**Configuration**
-- Two internal timestamps (when an outbox message was created, when extracted data was last updated) are stored without a time zone, in the server's local time. They are not part of any API response. If the server's time zone changes, the nightly cleanup of processed outbox messages runs early or late by the difference between the two zones.
-
 Feedback is welcome.
 
 

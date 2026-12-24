@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,7 +33,7 @@ class SingleAdminStartupTest extends BaseIntegrationTest {
                 .userName("previous-admin-" + UUID.randomUUID().toString().substring(0, 8))
                 .password("hash")
                 .role("ROLE_ADMIN")
-                .createdAt(LocalDateTime.now())
+                .createdAt(OffsetDateTime.now())
                 .build());
         String previousToken = jwtService.generateToken(previous);
 

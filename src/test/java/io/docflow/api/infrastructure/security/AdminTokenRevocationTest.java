@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Date;
 import java.util.UUID;
 
@@ -108,7 +108,7 @@ class AdminTokenRevocationTest extends BaseIntegrationTest {
                 .userName("admin-" + UUID.randomUUID().toString().substring(0, 8))
                 .password("hash")
                 .role(role)
-                .createdAt(LocalDateTime.now())
+                .createdAt(OffsetDateTime.now())
                 .build());
     }
 

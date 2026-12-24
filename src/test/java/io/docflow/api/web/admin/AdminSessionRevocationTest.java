@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,7 +83,7 @@ class AdminSessionRevocationTest extends BaseIntegrationTest {
                 .userName("session-admin-" + UUID.randomUUID().toString().substring(0, 8))
                 .password(passwordEncoder.encode(PASSWORD))
                 .role("ROLE_ADMIN")
-                .createdAt(LocalDateTime.now())
+                .createdAt(OffsetDateTime.now())
                 .build());
     }
 

@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,5 +27,5 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, UUID> {
 
     @Modifying
     @Query("DELETE FROM OutboxMessage o WHERE (o.processed = true OR o.failed = true) AND o.createdAt < :time")
-    void purgeOldMessages(@Param("time") LocalDateTime time);
+    void purgeOldMessages(@Param("time") OffsetDateTime time);
 }

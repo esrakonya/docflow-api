@@ -17,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,7 +46,7 @@ class ForbiddenResponseTest extends BaseIntegrationTest {
                 .userName("support-" + UUID.randomUUID().toString().substring(0, 8))
                 .password("hash")
                 .role("ROLE_SUPPORT")
-                .createdAt(LocalDateTime.now())
+                .createdAt(OffsetDateTime.now())
                 .build());
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(jwtService.generateToken(support));
