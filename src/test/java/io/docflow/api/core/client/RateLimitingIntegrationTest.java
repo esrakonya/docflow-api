@@ -59,10 +59,10 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
 
 
         when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
-                .thenReturn(new RateLimitStatus(10, 2, 42))
-                .thenReturn(new RateLimitStatus(10, 1, 41))
-                .thenReturn(new RateLimitStatus(10, 0, 40))
-                .thenThrow(new RateLimitExceededException("Rate limit exceeded", new RateLimitStatus(10, 0, 39)));
+                .thenReturn(new RateLimitStatus(10, 2, 42, 0))
+                .thenReturn(new RateLimitStatus(10, 1, 41, 0))
+                .thenReturn(new RateLimitStatus(10, 0, 40, 0))
+                .thenThrow(new RateLimitExceededException("Rate limit exceeded", new RateLimitStatus(10, 0, 99, 39)));
 
         byte[] pdfBytes = "%PDF-1.5\n%test".getBytes();
 
@@ -89,7 +89,7 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
                 .andExpect(header().string("Retry-After", "39"))
                 .andExpect(header().string("X-RateLimit-Limit", "10"))
                 .andExpect(header().string("X-RateLimit-Remaining", "0"))
-                .andExpect(header().string("X-RateLimit-Reset", "39"));
+                .andExpect(header().string("X-RateLimit-Reset", "99"));
     }
 
     @Test
@@ -115,7 +115,7 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
                         .rateLimitPerMin(freePlan.getRateLimitPerMin())
                         .build()));
         when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
-                .thenReturn(new RateLimitStatus(10, 7, 42));
+                .thenReturn(new RateLimitStatus(10, 7, 42, 0));
 
         MockMultipartFile file = new MockMultipartFile(
                 "file", "test.pdf", MediaType.APPLICATION_PDF_VALUE, "%PDF-1.5\n%test".getBytes());
@@ -151,7 +151,7 @@ class RateLimitingIntegrationTest extends BaseIntegrationTest {
                         .rateLimitPerMin(freePlan.getRateLimitPerMin())
                         .build()));
         when(rateLimitingService.checkRateLimit(any(ApiClientDto.class)))
-                .thenReturn(new RateLimitStatus(10, 3, 42));
+                .thenReturn(new RateLimitStatus(10, 3, 42, 0));
 
         MockMultipartFile notAnInvoice = new MockMultipartFile(
                 "file", "note.txt", MediaType.TEXT_PLAIN_VALUE, "not an invoice".getBytes());

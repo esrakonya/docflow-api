@@ -316,11 +316,11 @@ X-RateLimit-Limit: 5
 X-RateLimit-Remaining: 4
 X-RateLimit-Reset: 42
 ```
-`X-RateLimit-Reset` is the number of seconds until the window ends and the count starts again, not a clock time, so it works even if your clock differs from the server's. The window starts with your first upload and lasts 60 seconds. A batch upload counts as one request, however many files it carries. An upload that is rejected after the check (for example `400` for an unsupported file) still counts, and its response carries the same headers.
+The limit covers any 60 seconds, not a clock minute, so you cannot send a full limit at the end of one minute and another at the start of the next. Requests count a little less each second as they get older: halfway through the next minute, half of them still count. `X-RateLimit-Remaining` is how many more you can send right now. `X-RateLimit-Reset` is the number of seconds until your full limit is back (at most 120: a request still counts, less and less, until the end of the next clock minute). Both are numbers of seconds, not clock times, so they work even if your clock differs from the server's. A batch upload counts as one request, however many files it carries. An upload that is rejected after the check (for example `400` for an unsupported file) still counts, and its response carries the same headers. A request refused with `429` does not count, so retrying does not keep you locked out for longer.
 
 Every other API-key call (listing and reading documents, `/me/**`, `/billing/**`) has its own per-minute limit and its own count: FREE 60, PRO 600, ENTERPRISE 3,000. Polling a document for its result therefore never uses up your uploads. These responses carry the same `X-RateLimit-*` headers, describing this limit, and a call that is rejected later (for example `404` for an unknown document id) still counts. Over the limit, the answer is the same `429 RATE_LIMIT_EXCEEDED` with `Retry-After` described below. If Redis is unreachable, these calls go through without a limit and without the headers, while uploads are refused with `503 RATE_LIMIT_UNAVAILABLE`: an upload costs an AI call, reading a result does not.
 
-When a limit is used up, the request is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header giving the seconds to wait. Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
+When a limit is used up, the request is answered with `429 RATE_LIMIT_EXCEEDED`, the same `X-RateLimit-*` headers, and a standard `Retry-After` header: the seconds until your next request is allowed (usually much shorter than `X-RateLimit-Reset`). Many HTTP clients read `Retry-After` and wait by themselves. A `429 QUOTA_EXCEEDED` (monthly quota) has no `Retry-After`: waiting a minute will not help. The quota resets on the 1st of the month, and a higher plan has a higher quota.
 
 ### Batch upload
 
@@ -593,7 +593,7 @@ Known gaps, so you can plan around them:
 - Redis and Kafka run without a password. In the Docker setup they are reachable only from the server itself and from the other containers; keep it that way if you change `docker-compose.yml`.
 
 **Rate limiting**
-- Both per-minute limits use a fixed 60-second window. Around the end of a window a client can send up to twice a limit within a few seconds (the end of one window plus the start of the next).
+- The per-minute limits estimate the last 60 seconds from two counters, one per clock minute, assuming the previous minute's requests were spread evenly (a sliding window counter). A short burst cannot go more than slightly over a limit. But a client that times its requests unusually can go over a limit in some 60-second spans, up to nearly twice, spread across the minute.
 
 **Processing and webhooks**
 - A correction covers the invoice header fields only; `dueDate` and line items can't be corrected yet.

@@ -64,7 +64,7 @@ public abstract class BaseIntegrationTest {
     // return null and the upload endpoints could not build their headers.
     @BeforeEach
     void allowRequestsByDefault() {
-        when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(10, 9, 60));
+        when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(10, 9, 60, 0));
     }
 
     /** The same token POST /api/v1/auth/login issues for the admin seeded from the test config. */

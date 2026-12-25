@@ -69,7 +69,7 @@ class ApiRateLimitIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Every API call other than an upload is counted and carries the X-RateLimit headers")
     void everyOtherApiCallIsCounted() throws Exception {
-        when(rateLimitingService.checkApiRateLimit(any())).thenReturn(Optional.of(new RateLimitStatus(60, 41, 30)));
+        when(rateLimitingService.checkApiRateLimit(any())).thenReturn(Optional.of(new RateLimitStatus(60, 41, 30, 0)));
 
         List<MockHttpServletRequestBuilder> calls = otherApiCalls();
         for (MockHttpServletRequestBuilder call : calls) {
@@ -87,12 +87,13 @@ class ApiRateLimitIntegrationTest extends BaseIntegrationTest {
     @DisplayName("Over the API limit: 429 RATE_LIMIT_EXCEEDED with Retry-After")
     void overTheLimitIsRejected() throws Exception {
         when(rateLimitingService.checkApiRateLimit(any())).thenThrow(new RateLimitExceededException(
-                "Rate limit exceeded for FREE tier (60 API requests per minute)", new RateLimitStatus(60, 0, 17)));
+                "Rate limit exceeded for FREE tier (60 API requests per minute)", new RateLimitStatus(60, 0, 77, 17)));
 
         mockMvc.perform(get("/api/v1/documents").header("X-API-KEY", API_KEY))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"))
                 .andExpect(header().string("Retry-After", "17"))
+                .andExpect(header().string("X-RateLimit-Reset", "77"))
                 .andExpect(header().string("X-RateLimit-Remaining", "0"));
     }
 
@@ -109,7 +110,7 @@ class ApiRateLimitIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Uploads use only their own limit, not the API limit")
     void uploadsAreNotCountedTwice() throws Exception {
-        when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(5, 4, 60));
+        when(rateLimitingService.checkRateLimit(any())).thenReturn(new RateLimitStatus(5, 4, 60, 0));
         when(storageService.store(any())).thenReturn("uploads/test.pdf");
         MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", MediaType.APPLICATION_PDF_VALUE,
                 "%PDF-1.5\n%test".getBytes());
