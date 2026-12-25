@@ -111,7 +111,8 @@ public class GlobalExceptionHandler {
         }
 
         HttpHeaders headers = RateLimitHeaders.of(status);
-        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(status.resetSeconds()));
+        // When the next request is allowed; X-RateLimit-Reset is when the full limit is back.
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(status.retryAfterSeconds()));
         return ResponseEntity.status(response.getStatusCode()).headers(headers).body(response.getBody());
     }
 
