@@ -1,0 +1,35 @@
+DocFlow API - License
+
+Copyright (c) 2026 Esra Konya. All rights reserved.
+
+1. Your license
+
+You received this copy of DocFlow API by buying it on a marketplace, such as
+CodeCanyon or Codester. What you may do with it is set by the license you
+bought there: that marketplace's Regular License or Extended License, under
+its license terms. This file does not change those terms. Where this file
+and the marketplace license differ, the marketplace license applies.
+
+If you are not sure which license you hold, look at your purchase on the
+marketplace where you bought the item.
+
+2. Ownership
+
+The software is licensed to you, not sold. Esra Konya keeps the ownership
+of the software and all intellectual property rights in it. Keep this file
+with every copy of the software that you make under your license.
+
+3. Third-party software
+
+Third-party libraries bundled with the application are used under their own
+licenses; see THIRD-PARTY-NOTICES.txt. PostgreSQL, Kafka, Redis, MinIO and
+Zipkin are not part of this software: they run as separate containers
+pulled from their public images, each under its own license. The AI
+providers (Anthropic, Google) and Stripe are services you use with your own
+accounts, under their own terms and prices.
+
+4. No warranty
+
+To the extent permitted by law and by the marketplace license, the software
+is provided "as is", without warranty of any kind, and the author is not
+liable for any damage that results from using it.

@@ -2,12 +2,15 @@
 #
 # Builds the buyer package: dist/docflow-api-<version>.zip
 #
-#   scripts/release.sh v1.0.0 --license path/to/buyer-license.txt
+#   scripts/release.sh v1.0.0
+#   scripts/release.sh v1.0.0 --license path/to/other-license.txt
 #
 # The package is made with `git archive` from a tag, so it holds only files that git tracks
 # at that tag: an untracked .env, uploads/ or target/ cannot end up in it. On top of that:
-#   - files marked export-ignore in .gitattributes are left out (this script, the portfolio LICENSE)
-#   - the buyer's license is added as LICENSE
+#   - files marked export-ignore in .gitattributes are left out (this script, the portfolio LICENSE,
+#     packaging/)
+#   - the buyer's license is added as LICENSE: packaging/BUYER-LICENSE.txt at the tag, or the
+#     file given with --license
 #   - two README sections written for the public repo (clone, license) are rewritten for a buyer
 #   - documentation/index.html is rendered from that README, for reading offline
 #   - the result is checked for secrets and for the files a buyer needs; any problem stops the build
@@ -20,7 +23,7 @@ set -euo pipefail
 die() { echo "release: $*" >&2; exit 1; }
 
 TAG="${1:-}"
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: scripts/release.sh vX.Y.Z --license FILE"
+[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "usage: scripts/release.sh vX.Y.Z [--license FILE]"
 shift
 LICENSE_FILE=""
 while [[ $# -gt 0 ]]; do
@@ -29,9 +32,10 @@ while [[ $# -gt 0 ]]; do
     *) die "unknown argument: $1" ;;
   esac
 done
-[[ -n "$LICENSE_FILE" ]] || die "--license FILE is required: the buyer's license replaces the portfolio LICENSE"
-[[ -s "$LICENSE_FILE" ]] || die "license file not found or empty: $LICENSE_FILE"
-LICENSE_FILE="$(cd "$(dirname "$LICENSE_FILE")" && pwd)/$(basename "$LICENSE_FILE")"
+if [[ -n "$LICENSE_FILE" ]]; then
+  [[ -s "$LICENSE_FILE" ]] || die "license file not found or empty: $LICENSE_FILE"
+  LICENSE_FILE="$(cd "$(dirname "$LICENSE_FILE")" && pwd)/$(basename "$LICENSE_FILE")"
+fi
 
 REPO="$(git rev-parse --show-toplevel)"
 cd "$REPO"
@@ -51,7 +55,15 @@ trap 'rm -rf "$WORK"' EXIT
 git archive --format=tar --prefix="$NAME/" "$TAG" | tar -x -C "$WORK"
 PKG="$WORK/$NAME"
 
-cp "$LICENSE_FILE" "$PKG/LICENSE"
+# The buyer's license replaces the portfolio LICENSE. By default it is the one committed at the
+# tag, so the package always carries the license text of the version it was built from.
+if [[ -n "$LICENSE_FILE" ]]; then
+  cp "$LICENSE_FILE" "$PKG/LICENSE"
+else
+  git show "$TAG:packaging/BUYER-LICENSE.txt" > "$PKG/LICENSE" 2>/dev/null \
+    || die "packaging/BUYER-LICENSE.txt is not in $TAG; give the license with --license FILE"
+  [[ -s "$PKG/LICENSE" ]] || die "packaging/BUYER-LICENSE.txt is empty in $TAG"
+fi
 # export-ignore can leave a folder empty (scripts/ holds only this script).
 find "$PKG" -type d -empty -delete
 
@@ -144,6 +156,7 @@ for required in README.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.txt .env.exam
 done
 grep -q "esrakonya/docflow-api.git" "$NAME/README.md" && problems+=("README still tells the buyer to git clone")
 [[ -e "$NAME/docs/marketplace" ]] && problems+=("the marketplace listing text is in the package")
+[[ -e "$NAME/packaging" ]] && problems+=("the packaging folder is in the package")
 # Every local link and image in the offline documentation must point at a file in the package.
 while IFS= read -r ref; do problems+=("documentation points at a missing file: $ref"); done < <(
   python3 -I - "$NAME/documentation/index.html" <<'PY'
