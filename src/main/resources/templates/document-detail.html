@@ -15,7 +15,7 @@
                 · <span th:text="${data.document.client != null ? data.document.client.companyName : 'Individual'}">Client</span>
             </p>
         </div>
-        <th:block th:replace="~{fragments/layout :: statusBadge(${data.document.status})}"></th:block>
+        <div class="stamp"><th:block th:replace="~{fragments/layout :: statusBadge(${data.document.status})}"></th:block></div>
     </div>
     <div class="page-header" th:if="${data == null}">
         <h1>Document details</h1>

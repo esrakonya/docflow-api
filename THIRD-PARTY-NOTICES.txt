@@ -287,3 +287,6 @@ Lists of 287 third-party dependencies.
      (Apache License, Version 2.0) AWS Java SDK :: Third Party :: Jackson-core (software.amazon.awssdk:third-party-jackson-core:2.25.10 - https://aws.amazon.com/sdkforjava)
      (Apache License, Version 2.0) AWS Java SDK :: Utilities (software.amazon.awssdk:utils:2.25.10 - https://aws.amazon.com/sdkforjava/utils)
      (Apache License, Version 2.0) AWS Event Stream (software.amazon.eventstream:eventstream:1.0.1 - https://github.com/awslabs/aws-eventstream-java)
+
+Bundled fonts (served by the application from /fonts, not a Maven dependency):
+     (SIL Open Font License 1.1) Source Serif 4, weights 600 and 700, Latin subset (Copyright 2014 The Source Serif 4 Project Authors - https://github.com/adobe-fonts/source-serif); the license text is in src/main/resources/static/fonts/OFL.txt
