@@ -2,8 +2,9 @@
 *.cmd text eol=crlf
 
 # Left out of the buyer package (git archive): maintainer tooling, and the portfolio
-# LICENSE, which scripts/release.sh replaces with the buyer's license.
+# LICENSE, which scripts/release.sh replaces with the buyer's license from packaging/.
 /scripts/release.sh export-ignore
 /LICENSE export-ignore
+/packaging export-ignore
 # Sales text for the marketplace item page; a buyer does not need it.
 /docs/marketplace export-ignore
