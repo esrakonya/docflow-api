@@ -5,7 +5,6 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Ends an admin panel session once its admin's password has changed or the admin is gone,
+ * Ends an admin panel login once its admin's password has changed or the admin is gone,
  * and takes the role from the database on every request, as the JWT filter does.
  * Created in SecurityConfig, not a @Component, so it only runs in the admin pages chain.
  */
@@ -44,10 +43,7 @@ public class AdminSessionRefreshFilter extends OncePerRequestFilter {
         Optional<AdminUser> admin = currentAdminLookup.findCurrent(auth.getName(), tokenVersion);
 
         if (admin.isEmpty()) {
-            HttpSession session = request.getSession(false);
-            if (session != null) {
-                session.invalidate();
-            }
+            PanelSessions.ADMIN.endLogin(request);
             SecurityContextHolder.clearContext();
             response.sendRedirect(request.getContextPath() + "/admin/login?revoked");
             return;

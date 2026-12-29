@@ -232,6 +232,7 @@ There is no single login system - four independent Spring Security filter chains
 | Admin JWT | `/api/v1/admin/**`, actuator endpoints | `Authorization: Bearer <jwt>`, stateless | Admin tooling / scripts |
 
 - A dashboard session is established by exchanging a valid API key for a cookie (see [Client Dashboard](#client-dashboard)) — it is not usable against `/api/v1/**` endpoints, and an API key is not usable against `/dashboard/**`. The admin side is split the same way: the session cookie from `/admin/login` only opens `/admin/**` pages and Swagger UI, and a JWT from `POST /api/v1/auth/login` only works against `/api/v1/admin/**` and actuator endpoints.
+- One browser can be logged in to the dashboard and the admin panel at the same time. Both logins ride on the same session cookie but are stored apart, each with its own CSRF token, so logging out of one, or having one ended (a changed admin password, a suspended client), leaves the other logged in. An admin login does not open the dashboard; it still asks for an API key.
 
 ## API Usage
 
@@ -462,9 +463,9 @@ Once logged in:
 | API Keys | `/dashboard/keys` | List, create, and revoke API keys (a thin, session-authenticated layer over the same logic as `/api/v1/me/keys`) |
 | Billing | `/dashboard/billing` | View current plan, start a Stripe Checkout upgrade, or open the Stripe Customer Portal to manage an existing subscription |
 
-Logging out (button in the header on every page) invalidates the session server-side; the same cookie will not work again afterward.
+Logging out (button in the header on every page) ends the dashboard login server-side; the same cookie will not open the dashboard again afterward. An admin panel login in the same browser is not affected.
 
-Each dashboard request reloads the client's current plan and status from the database, so a plan change (for example, after a Stripe upgrade) shows up on the next page load without logging in again. If the account is suspended or deactivated, the next dashboard request ends the session and redirects to the login page with an "account is no longer active" message.
+Each dashboard request reloads the client's current plan and status from the database, so a plan change (for example, after a Stripe upgrade) shows up on the next page load without logging in again. If the account is suspended or deactivated, the next dashboard request ends the dashboard login and redirects to the login page with an "account is no longer active" message.
 
 ## Billing
 

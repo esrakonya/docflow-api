@@ -7,7 +7,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import io.docflow.api.infrastructure.security.PanelSessions;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,10 +34,7 @@ public class DashboardSessionRefreshFilter extends OncePerRequestFilter {
                     .filter(dto -> dto.getStatus() == ClientStatus.ACTIVE);
 
             if (current.isEmpty()) {
-                HttpSession session = request.getSession(false);
-                if (session != null) {
-                    session.invalidate();
-                }
+                PanelSessions.DASHBOARD.endLogin(request);
                 SecurityContextHolder.clearContext();
                 response.sendRedirect(request.getContextPath() + "/dashboard/login?inactive");
                 return;

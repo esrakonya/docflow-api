@@ -11,7 +11,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import io.docflow.api.infrastructure.security.PanelSessions;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -57,16 +57,14 @@ public class DashboardSessionService {
 
         HttpSession session = httpRequest.getSession(true);
         httpRequest.changeSessionId();
-        session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
+        session.setAttribute(PanelSessions.DASHBOARD.loginAttribute(), context);
 
         return new LoginResult.Success(clientDto);
     }
 
+    /** Ends the dashboard login only: an admin login in the same browser stays. */
     public void logout(HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        if (session != null) {
-            session.invalidate();
-        }
+        PanelSessions.DASHBOARD.endLogin(httpRequest);
         SecurityContextHolder.clearContext();
     }
 }
