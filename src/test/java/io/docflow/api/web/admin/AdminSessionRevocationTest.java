@@ -3,6 +3,7 @@ package io.docflow.api.web.admin;
 import io.docflow.api.BaseIntegrationTest;
 import io.docflow.api.core.admin.entity.AdminUser;
 import io.docflow.api.core.admin.repository.AdminUserRepository;
+import io.docflow.api.infrastructure.security.PanelSessions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpSession;
@@ -48,7 +49,8 @@ class AdminSessionRevocationTest extends BaseIntegrationTest {
 
         mockMvc.perform(get("/admin/dashboard").session(session))
                 .andExpect(redirectedUrl("/admin/login?revoked"));
-        assertThat(session.isInvalid()).as("the old session is invalidated, not just redirected").isTrue();
+        assertThat(session.getAttribute(PanelSessions.ADMIN.loginAttribute()))
+                .as("the admin login is removed from the session, not just redirected").isNull();
     }
 
     @Test

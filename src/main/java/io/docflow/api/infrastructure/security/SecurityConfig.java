@@ -20,7 +20,6 @@ import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -30,6 +29,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
@@ -56,7 +56,11 @@ public class SecurityConfig {
         return  http
                 .securityMatchers(matcher -> matcher
                         .requestMatchers("/dashboard/**"))
-                .csrf(Customizer.withDefaults())
+                .securityContext(c -> c.securityContextRepository(PanelSessions.DASHBOARD.contextRepository()))
+                .csrf(c -> c.csrfTokenRepository(PanelSessions.DASHBOARD.csrfRepository()))
+                // The dashboard login does not send people back to the page they asked for, and a
+                // saved dashboard URL must not become where the admin login lands.
+                .requestCache(c -> c.requestCache(new NullRequestCache()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/dashboard/login", "/dashboard/csrf").permitAll()
@@ -97,7 +101,8 @@ public class SecurityConfig {
         return http
                 .securityMatchers(matcher -> matcher.requestMatchers(
                         "/admin/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**"))
-                .csrf(Customizer.withDefaults())
+                .securityContext(c -> c.securityContextRepository(PanelSessions.ADMIN.contextRepository()))
+                .csrf(c -> c.csrfTokenRepository(PanelSessions.ADMIN.csrfRepository()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/login").permitAll()
@@ -119,6 +124,8 @@ public class SecurityConfig {
                 .addFilterBefore(new AdminSessionRefreshFilter(currentAdminLookup), AuthorizationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
+                        // Removes only the admin login; a dashboard login in the same browser stays.
+                        .invalidateHttpSession(false)
                         .logoutSuccessUrl("/admin/login?logout")
                 )
                 .build();
