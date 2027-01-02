@@ -17,6 +17,8 @@ A self-hosted REST API that reads invoices (PDF, PNG, JPEG) with Anthropic Claud
 
 # Description
 
+Demo video (80 seconds): https://youtu.be/pZGzy9sr5ls
+
 ## What it does
 
 Your system uploads an invoice to the API. DocFlow API stores the file, has an AI model read it in the background, checks the result, and gives you structured data:

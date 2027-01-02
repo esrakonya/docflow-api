@@ -7,6 +7,7 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 ## Table of Contents
 
 - [Features](#features)
+- [Demo video](#demo-video)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Requirements](#requirements)
@@ -35,6 +36,10 @@ On top of the extraction pipeline, the project is a small SaaS in its own right:
 -  A session-authenticated, server-rendered (Thymeleaf) **client dashboard** - usage overview, API key management, and billing, all behind a login backed by the client's own API key
 -  A separate **admin panel** with its own browser login, for browsing all clients' documents, their processing status and validation warnings
 -  Swappable file storage between MinIO (S3-compatible) and local disk
+
+## Demo video
+
+[Watch the 80-second walkthrough on YouTube](https://youtu.be/pZGzy9sr5ls): a client signs in to the dashboard, an invoice is uploaded through the REST API and read by the AI, and an admin corrects an invoice whose printed total does not match its line items.
 
 ## Screenshots
 
