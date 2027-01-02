@@ -353,7 +353,7 @@ Response:
 }
 ```
 
-`page` is zero-based. `sort` accepts `uploadedAt`, `processedAt`, `status` and `originalFilename`, each with `,asc` or `,desc`; any other field is answered with `400 INVALID_PARAMETER`. Without `sort`, the newest upload comes first (`uploadedAt,desc`).
+`page` is zero-based; `size` is 20 unless you send one, and at most 2000. `sort` accepts `uploadedAt`, `processedAt`, `status` and `originalFilename`, each with `,asc` or `,desc`; any other field is answered with `400 INVALID_PARAMETER`. Without `sort`, the newest upload comes first (`uploadedAt,desc`).
 
 ### Getting a single document's detail
 

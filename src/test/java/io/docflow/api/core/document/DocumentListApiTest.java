@@ -50,6 +50,16 @@ class DocumentListApiTest extends BaseIntegrationTest {
     }
 
     @Test
+    void theDefaultPageSizeIsTwenty() throws Exception {
+        String apiKey = "list-test-" + UUID.randomUUID();
+        createClient(apiKey);
+
+        mockMvc.perform(get("/api/v1/documents").header("X-API-KEY", apiKey))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.size", is(20)));
+    }
+
+    @Test
     void sortingByUploadTimeWorks() throws Exception {
         String apiKey = "list-test-" + UUID.randomUUID();
         ApiClient client = createClient(apiKey);

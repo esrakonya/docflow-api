@@ -84,7 +84,7 @@ public class DocumentController {
 
     @GetMapping
     public ResponseEntity<Page<DocumentResponse>> getAllDocuments(
-            @PageableDefault(sort = "uploadedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 20, sort = "uploadedAt", direction = Sort.Direction.DESC) Pageable pageable) {
         pageable.getSort().forEach(order -> {
             if (!SORT_FIELDS.contains(order.getProperty())) {
                 throw new InvalidParameterException("Cannot sort by '" + order.getProperty() + "'. Sort by one of: "
