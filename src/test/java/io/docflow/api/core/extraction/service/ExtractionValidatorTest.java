@@ -59,7 +59,7 @@ public class ExtractionValidatorTest {
     }
 
     @Test
-    @DisplayName("Should return warning on mathematical inconsistency between total and items")
+    @DisplayName("Should say plainly when the total does not match the line items plus tax")
     void shouldReturnWarningWhenMathMismatch() {
         var data = new ExtractedInvoiceData(
                 "Market",
@@ -80,7 +80,7 @@ public class ExtractionValidatorTest {
 
         var result = validator.validate(data);
         assertFalse(result.isValid());
-        assertTrue(result.warnings().stream().anyMatch(w -> w.contains("Mathematical inconsistency!")));
+        assertEquals(List.of("Total does not match the line items plus tax: invoice says 150.00, calculated 50.00."), result.warnings());
     }
 
     @Test
@@ -137,6 +137,6 @@ public class ExtractionValidatorTest {
 
         assertFalse(result.isValid());
         assertTrue(result.warnings().contains("Line item totals could not be detected."));
-        assertFalse(result.warnings().stream().anyMatch(w -> w.contains("Mathematical inconsistency")));
+        assertFalse(result.warnings().stream().anyMatch(w -> w.startsWith("Total does not match")));
     }
 }

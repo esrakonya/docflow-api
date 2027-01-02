@@ -119,7 +119,7 @@ class AdminCorrectionFormTest extends BaseIntegrationTest {
                 .totalAmount(new BigDecimal("999.00"))
                 .taxAmount(new BigDecimal("18.00"))
                 .overallConfidence(new BigDecimal("0.40"))
-                .validationWarnings(new ArrayList<>(List.of("Mathematical inconsistency! Extracted: 999.00, Calculated: 118.00")))
+                .validationWarnings(new ArrayList<>(List.of("Total does not match the line items plus tax: invoice says 999.00, calculated 118.00.")))
                 .build();
         data.setLineItems(new ArrayList<>(List.of(DocumentLineItem.builder()
                 .extractedData(data)

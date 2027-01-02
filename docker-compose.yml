@@ -40,7 +40,8 @@ services:
       - "127.0.0.1:6379:6379"
 
   minio:
-    image: bitnamilegacy/minio:latest
+    # MinIO 2025.5.24, pinned by digest: this image no longer receives updates (see the README).
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
     container_name: docflow-minio
     ports:
       - "127.0.0.1:9000:9000"
@@ -51,7 +52,7 @@ services:
       - minio_bitnami_data:/bitnami/minio/data
 
   zipkin:
-    image: openzipkin/zipkin
+    image: openzipkin/zipkin:3
     container_name: docflow-zipkin
     ports:
       - "127.0.0.1:9411:9411"

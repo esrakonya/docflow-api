@@ -158,7 +158,7 @@ Only the app's port (8080) is reachable from other machines. The other ports are
 
 Open `http://localhost:9411` to see request traces in Zipkin.
 
-> Note: the MinIO service pulls `bitnamilegacy/minio`, not `minio/minio`. MinIO stopped publishing free images to Docker Hub and quay.io in September 2026, this is the last publicly pullable mirror. The Bitnami image has no web console. To list buckets, run `docker exec docflow-minio mc ls local`.
+> Note: the MinIO service runs `bitnamilegacy/minio` 2025.5.24, pinned by its digest, not `minio/minio`. MinIO stopped publishing free images in October 2025 and has since archived the open-source project, and Bitnami moved its image to `bitnamilegacy`, where it no longer receives updates. See [Known Limitations](#known-limitations). The Bitnami image has no web console. To list buckets, run `docker exec docflow-minio mc ls local`.
 
 On first startup the app seeds an admin user from `ADMIN_USERNAME` and `ADMIN_PASSWORD` (see [Admin Panel](#admin-panel)) and creates the MinIO bucket if it doesn't exist.
 
@@ -343,6 +343,18 @@ curl "http://localhost:8080/api/v1/documents?page=0&size=20&sort=uploadedAt,desc
   -H "X-API-KEY: <rawApiKey>"
 ```
 
+Response:
+```json
+{
+  "content": [
+    { "id": "54d46f13-5c71-4f63-9bf4-1704626fb865", "status": "PROCESSED" }
+  ],
+  "page": { "size": 20, "number": 0, "totalElements": 1, "totalPages": 1 }
+}
+```
+
+`page` is zero-based; `size` is 20 unless you send one, and at most 2000. `sort` accepts `uploadedAt`, `processedAt`, `status` and `originalFilename`, each with `,asc` or `,desc`; any other field is answered with `400 INVALID_PARAMETER`. Without `sort`, the newest upload comes first (`uploadedAt,desc`).
+
 ### Getting a single document's detail
 
 ```bash
@@ -417,7 +429,7 @@ Every error from the JSON API (`/api/v1/**`) has the same body, whether it comes
 | 400 | `INVALID_REQUEST` | The request is understood but not allowed, for example an empty file or an unsupported file type |
 | 400 | `VALIDATION_FAILED` | One or more fields in the JSON body are invalid; `details` lists them |
 | 400 | `MALFORMED_REQUEST` | The body is missing or is not valid JSON |
-| 400 | `INVALID_PARAMETER` | A query or path parameter has the wrong type, for example a non-UUID document ID |
+| 400 | `INVALID_PARAMETER` | A query or path parameter has the wrong type or value, for example a non-UUID document ID or a `sort` field the list does not offer |
 | 400 | `MISSING_PARAMETER` | A required query parameter (such as `targetPlan`) or multipart part (such as `file`) is missing |
 | 400 | `INVALID_PLAN` | `targetPlan` is not a known plan, or the plan cannot be bought (for example `FREE`, or a plan whose Stripe price is not set) |
 | 401 | `AUTHENTICATION_REQUIRED` | No `X-API-KEY` header, or no `Authorization: Bearer` token on admin endpoints |
@@ -584,7 +596,7 @@ Both storage backends have a scheduled cleanup job that runs every night at 03:0
 
 Integration tests use Testcontainers (real Postgres and Kafka containers) — Docker must be running to execute them. There is no MinIO container in the test setup: every test mocks `S3Client`/`StorageService`, so nothing in the suite talks to real object storage.
 
-Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) that drives all three filter chains above over real HTTP — API key issuance/revocation/suspension, the full dashboard cookie+CSRF login/logout cycle, and admin JWT issuance/rejection — without mocking the client-lookup service, so it exercises the real database-backed authentication logic rather than asserting against stubbed responses.
+Coverage includes an end-to-end authentication suite (`AuthIntegrationTest`) that drives the filter chains above over real HTTP — API key issuance/revocation/suspension, the full dashboard cookie+CSRF login/logout cycle, and admin JWT issuance/rejection — without mocking the client-lookup service, so it exercises the real database-backed authentication logic rather than asserting against stubbed responses.
 
 ## Known Limitations
 
@@ -595,6 +607,7 @@ Known gaps, so you can plan around them:
 - The admin password is changed only through `ADMIN_PASSWORD` and a restart; there is no password change in the app and no forced change on first login.
 - The failed-login counter is kept in memory: it resets on restart and each instance counts separately (see [Admin Panel](#admin-panel)).
 - Uploaded files are checked for type and size, but not scanned for viruses or malware.
+- The MinIO image in `docker-compose.yml` (`bitnamilegacy/minio` 2025.5.24) no longer receives security updates, because MinIO stopped publishing free images and Bitnami stopped updating its copy. In this setup MinIO is reachable only from the server itself and from the other containers. If that is not enough for you, set `STORAGE_TYPE=local`, or point `MINIO_ENDPOINT` at another S3-compatible store or a maintained MinIO image.
 - Redis and Kafka run without a password. In the Docker setup they are reachable only from the server itself and from the other containers; keep it that way if you change `docker-compose.yml`.
 
 **Rate limiting**
