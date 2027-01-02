@@ -76,7 +76,7 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
         assertThat(status).isEqualTo(DocumentStatus.PROCESSED);
 
         List<String> warnings = extractedDataRepository.findById(data.getId()).orElseThrow().getValidationWarnings();
-        assertThat(warnings).anyMatch(w -> w.contains("Mathematical inconsistency"));
+        assertThat(warnings).anyMatch(w -> w.startsWith("Total does not match the line items plus tax"));
 
     }
 
@@ -123,7 +123,7 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
         DocumentWebhookEvent event = objectMapper.readValue(message.getPayload(), DocumentWebhookEvent.class);
         List<String> stored = extractedDataRepository.findById(data.getId()).orElseThrow().getValidationWarnings();
         assertThat(event.warnings())
-                .anyMatch(w -> w.contains("Mathematical inconsistency"))
+                .anyMatch(w -> w.startsWith("Total does not match the line items plus tax"))
                 .isEqualTo(stored);
     }
 
@@ -173,7 +173,7 @@ class CorrectionServiceIntegrationTest extends BaseIntegrationTest {
                 .overallConfidence(new BigDecimal("0.40"))
                 .validationWarnings(new ArrayList<>(List.of(
                         "Low confidence score: 0.40",
-                        "Mathematical inconsistency! Extracted: 999.00, Calculated: 118.00")))
+                        "Total does not match the line items plus tax: invoice says 999.00, calculated 118.00.")))
                 .build();
         data.setLineItems(new ArrayList<>(List.of(DocumentLineItem.builder()
                 .extractedData(data)

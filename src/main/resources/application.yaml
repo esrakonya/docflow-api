@@ -45,6 +45,9 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: false
+    # Kept on, and set here so Spring does not warn about it on every start: the admin pages read
+    # lazily loaded data (a document's client, its extracted data) while they are rendered.
+    open-in-view: true
 
   kafka:
     bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}

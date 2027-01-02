@@ -88,7 +88,7 @@ class WebhookStatusAfterProcessingTest extends BaseIntegrationTest {
 
         DocumentWebhookEvent event = theOnlyQueuedWebhookFor(document);
         assertThat(event.status()).isEqualTo(DocumentStatus.NEEDS_REVIEW);
-        assertThat(event.warnings()).anyMatch(w -> w.contains("Mathematical inconsistency"));
+        assertThat(event.warnings()).anyMatch(w -> w.startsWith("Total does not match the line items plus tax"));
     }
 
     // Kafka being down when the webhook is sent must not count as a failed extraction:

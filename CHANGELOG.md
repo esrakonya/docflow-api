@@ -2,7 +2,7 @@
 
 All notable changes to DocFlow API are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.0.0 — 2026-12-22
+## 1.0.0 — 2027-01-02
 
 First release.
 

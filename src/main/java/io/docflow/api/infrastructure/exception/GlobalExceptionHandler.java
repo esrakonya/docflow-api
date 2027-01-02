@@ -70,6 +70,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(response.getStatusCode()).headers(headers).body(response.getBody());
     }
 
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidParameter(InvalidParameterException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER", ex.getMessage(), List.of());
+    }
+
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleArgumentTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "INVALID_PARAMETER",
@@ -127,7 +132,7 @@ public class GlobalExceptionHandler {
         log.error("UNEXPECTED SYSTEM ERROR: ", ex);
 
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR",
-                "An unexpected error occurred. Our engineers are notified.", List.of());
+                "An unexpected error occurred.", List.of());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -159,11 +164,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BillingException.class)
     public ResponseEntity<ErrorResponse> handleBillingException(BillingException ex) {
-        if (ex.getStatus().is5xxServerError()) {
-            log.error("Billing unavailable: {}", ex.getMessage());
-        } else {
-            log.warn("Billing request rejected ({}): {}", ex.getCode(), ex.getMessage());
-        }
+        // Every case is a setting or a request to fix, not a failure: Stripe's own failures arrive
+        // as StripeException below.
+        log.warn("Billing request rejected ({}): {}", ex.getCode(), ex.getMessage());
         return buildResponse(ex.getStatus(), ex.getCode(), ex.getMessage(), List.of());
     }
 

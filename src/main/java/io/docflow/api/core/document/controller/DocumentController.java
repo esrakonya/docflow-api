@@ -8,6 +8,7 @@ import io.docflow.api.core.document.mapper.DocumentMapper;
 import io.docflow.api.core.document.service.DocumentService;
 import io.docflow.api.core.extraction.dto.ExtractedInvoiceData;
 import io.docflow.api.core.extraction.service.ExtractionResultService;
+import io.docflow.api.infrastructure.exception.InvalidParameterException;
 import io.docflow.api.infrastructure.exception.ResourceNotFoundException;
 import io.docflow.api.infrastructure.util.FileValidator;
 import io.docflow.api.infrastructure.util.RateLimitHeaders;
@@ -15,6 +16,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,6 +31,9 @@ import java.util.UUID;
 @RequestMapping("/api/v1/documents")
 @RequiredArgsConstructor
 public class DocumentController {
+
+    /** The fields a client may sort its document list by. Anything else would sort by internal columns or fail. */
+    static final List<String> SORT_FIELDS = List.of("uploadedAt", "processedAt", "status", "originalFilename");
 
     private final DocumentService documentService;
     private final ExtractionResultService extractionResultService;
@@ -77,7 +83,14 @@ public class DocumentController {
     }
 
     @GetMapping
-    public ResponseEntity<Page<DocumentResponse>> getAllDocuments(Pageable pageable) {
+    public ResponseEntity<Page<DocumentResponse>> getAllDocuments(
+            @PageableDefault(sort = "uploadedAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        pageable.getSort().forEach(order -> {
+            if (!SORT_FIELDS.contains(order.getProperty())) {
+                throw new InvalidParameterException("Cannot sort by '" + order.getProperty() + "'. Sort by one of: "
+                        + String.join(", ", SORT_FIELDS) + ".");
+            }
+        });
 
         Page<DocumentResponse> responses = documentService.findAllByClient(getCurrentClient(), pageable)
                 .map(documentMapper::toResponse);

@@ -36,7 +36,8 @@ public class ExtractionValidator {
             BigDecimal calculatedTotal = sumOfItems.add(tax);
 
             if (data.totalAmount().subtract(calculatedTotal).abs().compareTo(new BigDecimal("0.05")) > 0) {
-                warnings.add(String.format("Mathematical inconsistency! Extracted: %s, Calculated: %s", data.totalAmount(), calculatedTotal));
+                warnings.add(String.format("Total does not match the line items plus tax: invoice says %s, calculated %s.",
+                        data.totalAmount(), calculatedTotal));
             }
         }
 
