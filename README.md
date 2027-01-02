@@ -44,6 +44,10 @@ The companies and invoices below are made up. The invoices were uploaded through
 
 ![Invoice details in the admin panel: summary, line items, confidence and a correction form](docs/images/admin-document-detail.png)
 
+**Admin panel: an invoice held for review, with the reason on a note**
+
+![Admin panel invoice marked Needs review: the printed total does not match the line items plus tax](docs/images/admin-document-review.png)
+
 **Admin panel: every client's uploads and their processing status**
 
 ![Admin panel list of uploaded documents with status and a "Needs review" filter](docs/images/admin-documents.png)
@@ -609,6 +613,6 @@ Feedback is welcome.
 
 DocFlow API is proprietary software. The source code is publicly visible for portfolio and evaluation purposes only; using, copying, or distributing it requires a license from the author. See [LICENSE](LICENSE).
 
-Third-party libraries bundled with the application are used under their own licenses (Apache-2.0, MIT, EPL-2.0, and others). For the full list, see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+Third-party libraries bundled with the application are used under their own licenses (Apache-2.0, MIT, EPL-2.0, and others). The heading font, Source Serif 4, is bundled under the SIL Open Font License 1.1. For the full list, see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 PostgreSQL, Kafka, Redis, MinIO, and Zipkin are not part of this software. They run as separate containers pulled from their public images, and each is subject to its own license.

@@ -30,6 +30,8 @@ You get the result by asking the API for the document, or by a signed webhook to
 
 The result is checked before it is accepted. When the confidence is low, the vendor name is missing, or the total does not match the line items plus tax, the document is marked **Needs review** and the reasons are listed. An admin opens it in the admin panel, corrects the values and saves. Your system then receives a second webhook with the corrected data.
 
+![Admin panel invoice marked Needs review: the printed total does not match the line items plus tax](../images/admin-document-review.png)
+
 ![Invoice details in the admin panel: summary, line items, confidence and a correction form](../images/admin-document-detail.png)
 
 ## Who it is for

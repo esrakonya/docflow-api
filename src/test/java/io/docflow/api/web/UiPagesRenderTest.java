@@ -105,6 +105,17 @@ class UiPagesRenderTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("The logo is a picture screen readers skip, and the tab icon comes with the page")
+    void logoIsDecorativeAndTabIconIsInline() throws Exception {
+        for (String page : List.of("/dashboard/login", "/admin/login")) {
+            mockMvc.perform(get(page))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<span class=\"brand-mark\" aria-hidden=\"true\"></span>DocFlow API")))
+                    .andExpect(content().string(containsString("<link rel=\"icon\" href=\"data:image/svg+xml,")));
+        }
+    }
+
+    @Test
     @DisplayName("The usage page shows how much of the monthly quota is used as a bar")
     void usagePageShowsQuotaBar() throws Exception {
         ApiClient client = saveClient("Usage Bar Co");

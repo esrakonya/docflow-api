@@ -134,7 +134,7 @@ public class SecurityConfig {
                         // The container forwards sendError() calls to /error, which lands in this
                         // chain. Without this, every such error became "401 Missing token".
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/favicon.ico", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/favicon.ico", "/css/**", "/js/**", "/fonts/**", "/images/**").permitAll()
                         .requestMatchers("/api/v1/webhooks/stripe").permitAll()
                         .requestMatchers("/payment/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
